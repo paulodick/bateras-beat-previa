@@ -131,6 +131,7 @@ function tick() {
 }
 
 function onHit(hand, t) {
+  if (BB.ctx) BB.snare(BB.ctx.currentTime + .002, hand || 'D');
   if (!cur || cur.mode !== 'junto') return;
   t -= (BB.S.lat || 0) / 1000;
   let best = null, bd = 1;
@@ -266,10 +267,13 @@ BB.init('aula', () => {
   drawLine($('a-anat'), 1, 1, {timesig: true, tempo: 60, final: true});
   drawLine($('a-map'), 4, 1, {beats: 1, compact: true});
   EX.forEach((d, k) => $('a-exs').appendChild(buildExercise(d, k)));
-  document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => {
+  const demos = document.querySelectorAll('[data-demo]');
+  const mark = on => demos.forEach(x => { const a = x === on; x.classList.toggle('light', a); x.setAttribute('aria-pressed', a); });
+  demos.forEach(b => b.addEventListener('click', () => {
     const sub = +b.dataset.demo, n = 4 * sub;
     const ev = Array.from({length: n}, (_, i) => ({hand: i % 2 === 0 ? 'D' : 'E', g: null}));
-    start(ev, {bpm: 60, sub, mode: 'ouvir', lights: true});
+    start(ev, {bpm: 60, sub, mode: 'ouvir', lights: true, done: () => mark(null)});
+    mark(b);
   }));
   BB.bindPads($('a-pL'), $('a-pR'));
   requestAnimationFrame(tick);
