@@ -2,8 +2,8 @@
 (function () {
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const COUNT = {1: ['1', '2', '3', '4'], 2: ['1', 'e', '2', 'e', '3', 'e', '4', 'e'], 4: ['1', 'i', 'e', 'a', '2', 'i', 'e', 'a', '3', 'i', 'e', 'a', '4', 'i', 'e', 'a']};
-const BEATW = {1: 62, 2: 76, 4: 96};
+const COUNT = {1: ['1', '2', '3', '4'], 2: ['1', 'e', '2', 'e', '3', 'e', '4', 'e'], 3: ['1', 'e', 'a', '2', 'e', 'a', '3', 'e', 'a', '4', 'e', 'a'], 4: ['1', 'i', 'e', 'a', '2', 'i', 'e', 'a', '3', 'i', 'e', 'a', '4', 'i', 'e', 'a']};
+const BEATW = {1: 62, 2: 76, 3: 86, 4: 96};
 function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
 
 /* desenha uma linha de partitura da caixa; devolve os grupos das notas, na ordem */
@@ -42,7 +42,8 @@ function drawLine(svg, sub, bars, o) {
         el('ellipse', {cx: x, cy: y, rx: 6.2, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', class: 'n'}, g);
         el('line', {x1: x + 5.6, x2: x + 5.6, y1: y - 1.5, y2: top - 20, class: 'st', 'stroke-width': 1.4}, g);
         const ac = o.acc ? o.acc(i) : null;
-        if (ac) el('path', {d: 'M' + (x - 4.5) + ' ' + (top - 37) + 'L' + (x + 5.5) + ' ' + (top - 32.5) + 'L' + (x - 4.5) + ' ' + (top - 28), class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+        const ay = sub === 3 ? top - 44 : top - 37;
+        if (ac) el('path', {d: 'M' + (x - 4.5) + ' ' + ay + 'L' + (x + 5.5) + ' ' + (ay + 4.5) + 'L' + (x - 4.5) + ' ' + (ay + 9), class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
         const lt = el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': ac === false ? 12 : 14, 'font-weight': ac ? 800 : 700}, g);
         lt.textContent = hand; if (ac) lt.setAttribute('class', 'hacc'); else if (ac === false) lt.setAttribute('class', 'htap');
         el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
@@ -50,6 +51,7 @@ function drawLine(svg, sub, bars, o) {
       }
       if (sub >= 2) el('rect', {x: xs[0] - .7, y: top - 21, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
       if (sub === 4) el('rect', {x: xs[0] - .7, y: top - 13.5, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
+      if (sub === 3) el('text', {x: (xs[0] + xs[2]) / 2, y: top - 25, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-style': 'italic'}, svg).textContent = '3';
     }
     if (o.compact) continue;
     const bx = L + (b + 1) * barW;
