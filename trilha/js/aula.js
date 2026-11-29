@@ -41,7 +41,10 @@ function drawLine(svg, sub, bars, o) {
         const g = el('g', {}, svg);
         el('ellipse', {cx: x, cy: y, rx: 6.2, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', class: 'n'}, g);
         el('line', {x1: x + 5.6, x2: x + 5.6, y1: y - 1.5, y2: top - 20, class: 'st', 'stroke-width': 1.4}, g);
-        el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700}, g).textContent = hand;
+        const ac = o.acc ? o.acc(i) : null;
+        if (ac) el('path', {d: 'M' + (x - 4.5) + ' ' + (top - 37) + 'L' + (x + 5.5) + ' ' + (top - 32.5) + 'L' + (x - 4.5) + ' ' + (top - 28), class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+        const lt = el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': ac === false ? 12 : 14, 'font-weight': ac ? 800 : 700}, g);
+        lt.textContent = hand; if (ac) lt.setAttribute('class', 'hacc'); else if (ac === false) lt.setAttribute('class', 'htap');
         el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
         gs.push(g); xs.push(x + 5.6); i++;
       }
@@ -263,6 +266,7 @@ function buildExercise(def, k) {
   return card;
 }
 
+window.BBScore = {drawLine, stepper, mkSvg, COUNT};
 BB.init('aula', () => {
   drawLine($('a-anat'), 1, 1, {timesig: true, tempo: 60, final: true});
   drawLine($('a-map'), 4, 1, {beats: 1, compact: true});
