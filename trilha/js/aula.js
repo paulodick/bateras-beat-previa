@@ -39,6 +39,13 @@ function drawLine(svg, sub, bars, o) {
       for (let s = 0; s < sub; s++) {
         const f = o.first || 'D', x = gx + s * step, hand = o.hand ? o.hand(i) : i % 2 === 0 ? f : (f === 'D' ? 'E' : 'D');
         const g = el('g', {}, svg);
+        if (hand === null) {                 /* pausa */
+          el('circle', {cx: x + 2, cy: top + 13, r: 2.4, class: 'n'}, g);
+          el('path', {d: 'M' + (x + 4.4) + ' ' + (top + 12) + 'L' + (x - .5) + ' ' + (top + 30), class: 'st', 'stroke-width': 1.4, fill: 'none'}, g);
+          if (sub === 4) el('circle', {cx: x, cy: top + 20, r: 2.4, class: 'n'}, g);
+          el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
+          gs.push(g); i++; continue;
+        }
         el('ellipse', {cx: x, cy: y, rx: 6.2, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', class: 'n'}, g);
         el('line', {x1: x + 5.6, x2: x + 5.6, y1: y - 1.5, y2: top - 20, class: 'st', 'stroke-width': 1.4}, g);
         const ac = o.acc ? o.acc(i) : null;
@@ -49,9 +56,13 @@ function drawLine(svg, sub, bars, o) {
         el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
         gs.push(g); xs.push(x + 5.6); i++;
       }
-      if (sub >= 2) el('rect', {x: xs[0] - .7, y: top - 21, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
-      if (sub === 4) el('rect', {x: xs[0] - .7, y: top - 13.5, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
-      if (sub === 3) el('text', {x: (xs[0] + xs[2]) / 2, y: top - 25, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-style': 'italic'}, svg).textContent = '3';
+      if (xs.length >= 2) {
+        if (sub >= 2) el('rect', {x: xs[0] - .7, y: top - 21, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
+        if (sub === 4) el('rect', {x: xs[0] - .7, y: top - 13.5, width: xs[xs.length - 1] - xs[0] + 1.4, height: 4.5, class: 'n'}, svg);
+      } else if (xs.length === 1 && sub >= 2) {   /* nota sozinha no tempo: bandeirolas */
+        [0, 7.5].slice(0, sub === 4 ? 2 : 1).forEach(dy => el('path', {d: 'M' + xs[0] + ' ' + (top - 20 + dy) + 'q 9 6 6 15', class: 'st', 'stroke-width': 1.6, fill: 'none'}, svg));
+      }
+      if (sub === 3) el('text', {x: gx + step + 5.6, y: top - 25, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-style': 'italic'}, svg).textContent = '3';
     }
     if (o.compact) continue;
     const bx = L + (b + 1) * barW;

@@ -5,7 +5,7 @@ window.BB = (() => {
     game: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false},
     game2: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}, accVel: 80};
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
-  ['game2', 'game3', 'game4', 'game5', 'marco'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
+  ['game2', 'game3', 'game4', 'game5', 'game6', 'marco'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
   if (!S.accVel) S.accVel = 80;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
@@ -55,7 +55,7 @@ window.BB = (() => {
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
 
   /* rotas */
-  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4', 'aula5', 'game5'], inits = {}, inited = {}, handlers = {};
+  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4', 'aula5', 'game5', 'aula6', 'game6'], inits = {}, inited = {}, handlers = {};
   let route = null;
   const init = (r, fn) => { inits[r] = fn; };
   const on = (r, h) => { handlers[r] = h; };
@@ -63,6 +63,7 @@ window.BB = (() => {
   function show(r) {
     if (!routes.includes(r)) r = 'postura';
     if (route === r) return;
+    closeDrawer();
     if (route) { stopAll(); call(route, 'leave'); }
     route = r;
     document.querySelectorAll('[data-route]').forEach(s => { s.hidden = s.dataset.route !== r; });
@@ -78,6 +79,7 @@ window.BB = (() => {
   function hit(hand, t, vel, acc) { audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false; call(route, 'hit', hand, t, vel || 0, acc); }
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const dw = document.getElementById('drawer'); if (dw && !dw.hidden) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
@@ -118,23 +120,111 @@ window.BB = (() => {
     } catch (err) { return 'O navegador bloqueou o MIDI nesta página. Abra a versão baixada no Google Chrome.'; }
   }
 
-  /* barra superior */
-  function refreshTop() {
-    document.querySelectorAll('.trail a').forEach(a => {
-      const r = a.getAttribute('href').slice(1);
-      a.setAttribute('aria-current', r === route ? 'page' : 'false');
-      a.classList.toggle('done', /^game|^marco/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
+  /* trilha do curso: módulos > lições > passos (aula e prática) */
+  const COURSE = [
+    {mod: 'Módulo 1 · Fundamentos', items: [
+      {t: 'Postura e pegada', steps: [['postura', 'Aula']]},
+      {t: 'Toque simples', steps: [['aula', 'Aula'], ['game', 'Prática']]},
+      {t: 'Acentos', steps: [['aula2', 'Aula'], ['game2', 'Prática']]},
+      {t: 'Toque duplo', steps: [['aula3', 'Aula'], ['game3', 'Prática']]},
+      {t: 'Marco de revisão', steps: [['marco', 'Desafio']]}]},
+    {mod: 'Módulo 2 · Rudimentos', items: [
+      {t: 'Paradiddle', steps: [['aula4', 'Aula'], ['game4', 'Prática']]},
+      {t: 'Tercinas', steps: [['aula5', 'Aula'], ['game5', 'Prática']]},
+      {t: 'Rulos de 5 e 7', steps: [['aula6', 'Aula'], ['game6', 'Prática']]}]}];
+  const FLAT = [];
+  let gN = 0; COURSE.forEach((m, mi) => m.items.forEach((it, li) => { it.n = ++gN; it.steps.forEach(([r, k]) => FLAT.push({r, k, t: it.t, mod: m.mod, mi, li})); }));
+  const isDone = r => (/^game|^marco/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
+  const $id = id => document.getElementById(id);
+  const ico = {done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+  function nextTodo() { const f = FLAT.find(x => !isDone(x.r)); return f ? f.r : FLAT[FLAT.length - 1].r; }
+  function buildDrawer() {
+    const box = $id('dList'); if (!box) return;
+    box.innerHTML = '';
+    COURSE.forEach(m => {
+      const sec = document.createElement('section'); sec.className = 'dmod';
+      const total = m.items.reduce((a, it) => a + it.steps.length, 0), done = m.items.reduce((a, it) => a + it.steps.filter(([r]) => isDone(r)).length, 0);
+      const h = document.createElement('h3'); h.innerHTML = '<span></span><small></small>'; h.firstChild.textContent = m.mod; h.lastChild.textContent = done + '/' + total; sec.appendChild(h);
+      const ol = document.createElement('ol'); ol.className = 'dlessons';
+      m.items.forEach((it, li) => {
+        const li_ = document.createElement('li'); li_.className = 'dlesson';
+        const allDone = it.steps.every(([r]) => isDone(r)), here = it.steps.some(([r]) => r === route);
+        if (allDone) li_.classList.add('done'); if (here) li_.classList.add('here');
+        const head = document.createElement('div'); head.className = 'dl-head';
+        const num = document.createElement('span'); num.className = 'dl-n'; if (allDone) num.innerHTML = ico.done; else num.textContent = String(it.n);
+        const tt = document.createElement('span'); tt.className = 'dl-t'; tt.textContent = it.t;
+        head.append(num, tt); li_.appendChild(head);
+        const row = document.createElement('div'); row.className = 'dl-steps';
+        it.steps.forEach(([r, k]) => {
+          const a = document.createElement('a'); a.href = '#' + r; a.className = 'dstep';
+          if (isDone(r)) a.classList.add('done'); if (r === route) { a.classList.add('here'); a.setAttribute('aria-current', 'page'); }
+          a.innerHTML = '<i></i><span></span>'; a.lastChild.textContent = k;
+          if (isDone(r)) a.firstChild.innerHTML = ico.done;
+          a.addEventListener('click', () => closeDrawer());
+          row.appendChild(a);
+        });
+        li_.appendChild(row); ol.appendChild(li_);
+      });
+      sec.appendChild(ol); box.appendChild(sec);
     });
-    const c = document.getElementById('chipLat');
+  }
+  let lastFocus = null;
+  function openDrawer() {
+    buildDrawer(); const d = $id('drawer'); lastFocus = document.activeElement;
+    d.hidden = false; $id('scrim').hidden = false; document.body.classList.add('noscroll');
+    $id('navOpen').setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => { d.classList.add('open'); $id('scrim').classList.add('open'); const h = d.querySelector('.dstep.here') || $id('navClose'); h.focus({preventScroll: true}); const L = h.closest('.dlesson'); d.scrollTop = L && L.offsetTop + L.offsetHeight > d.clientHeight - 20 ? L.offsetTop - d.clientHeight / 2 + L.offsetHeight / 2 : 0; });
+  }
+  function closeDrawer() {
+    const d = $id('drawer'); if (!d || d.hidden) return;
+    d.classList.remove('open'); $id('scrim').classList.remove('open'); document.body.classList.remove('noscroll');
+    $id('navOpen').setAttribute('aria-expanded', 'false');
+    setTimeout(() => { d.hidden = true; $id('scrim').hidden = true; }, 220);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function refreshTop() {
+    const i = FLAT.findIndex(x => x.r === route), cur = FLAT[i];
+    if (cur && $id('wMod')) {
+      $id('wMod').textContent = cur.mod.split(' · ')[0] + ' · ' + cur.t;
+      $id('wTit').textContent = cur.k === 'Prática' ? 'Prática · game' : cur.k;
+      $id('navCount').textContent = (i + 1) + ' / ' + FLAT.length;
+      const pv = FLAT[i - 1], nx = FLAT[i + 1];
+      const P = $id('navPrev'), N = $id('navNext');
+      P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + pv.t + ' · ' + pv.k : '';
+      N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + nx.t + ' · ' + nx.k : '';
+      const sec = document.querySelector('main[data-route="' + route + '"] .hero .kicker');
+      if (sec) sec.textContent = cur.mod.split(' · ')[0] + ' · ' + cur.t + ' · ' + cur.k;
+    }
+    const nDone = FLAT.filter(x => isDone(x.r)).length, pct = Math.round(100 * nDone / FLAT.length);
+    if ($id('progBar')) $id('progBar').style.width = pct + '%';
+    if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + f.t; }
+    if ($id('drawer') && !$id('drawer').hidden) buildDrawer();
+    const c = $id('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
-    const m = document.getElementById('chipMidi');
+    const m = $id('chipMidi');
     if (m) { m.textContent = midi.names.length ? 'MIDI: ' + midi.names[0] : 'Conectar MIDI'; m.classList.toggle('on', midi.names.length > 0); }
   }
   document.addEventListener('DOMContentLoaded', () => {
-    const m = document.getElementById('chipMidi');
+    const m = $id('chipMidi');
     if (m) m.addEventListener('click', async () => { const msg = await connectMidi(); if (msg) m.title = msg; m.textContent = msg ? 'MIDI indisponível' : m.textContent; refreshTop(); });
-    const c = document.getElementById('chipLat');
+    const c = $id('chipLat');
     if (c) c.addEventListener('click', () => { location.hash = 'game'; });
+    if ($id('navOpen')) {
+      $id('navOpen').addEventListener('click', openDrawer);
+      $id('navClose').addEventListener('click', closeDrawer);
+      $id('scrim').addEventListener('click', closeDrawer);
+      $id('dCont').addEventListener('click', closeDrawer);
+      ['navPrev', 'navNext'].forEach(id => $id(id).addEventListener('click', e => { if ($id(id).classList.contains('off')) e.preventDefault(); }));
+      document.addEventListener('keydown', e => {
+        const d = $id('drawer');
+        if (e.key === 'Escape' && !d.hidden) { e.stopPropagation(); closeDrawer(); }
+        else if (e.key === 'Tab' && !d.hidden) {   /* mantém o foco dentro da gaveta */
+          const f = d.querySelectorAll('a[href],button'); const first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }, true);
+    }
   });
 
   function boot() { show(location.hash.slice(1) || 'postura'); }

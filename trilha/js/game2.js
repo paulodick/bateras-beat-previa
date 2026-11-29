@@ -17,7 +17,7 @@ function startRun(isProva) {
   const t0 = ctx.currentTime + .7 + 4 * beat;
   const mute = isProva || bpm >= 70 ? [t0 + MUTE[0] * 4 * beat, t0 + MUTE[1] * 4 * beat] : null;
   const notes = [];
-  for (let i = 0; i < BARS * 4 * SUB; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
+  for (let i = 0; i < BARS * 4 * SUB; i++) { const h = HAND(i); if (h) notes.push({t: t0 + i * six, hand: h, acc: ACC(i), res: null, err: 0, dyn: null}); }
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
   const base = $('h-base').checked;
   for (let b = 0; b < BARS * 4; b++) {
