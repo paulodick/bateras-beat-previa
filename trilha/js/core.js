@@ -5,7 +5,7 @@ window.BB = (() => {
     game: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false},
     game2: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}, accVel: 80};
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
-  ['game2', 'game3'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
+  ['game2', 'game3', 'game4', 'marco'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
   if (!S.accVel) S.accVel = 80;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
@@ -55,7 +55,7 @@ window.BB = (() => {
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
 
   /* rotas */
-  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3'], inits = {}, inited = {}, handlers = {};
+  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4'], inits = {}, inited = {}, handlers = {};
   let route = null;
   const init = (r, fn) => { inits[r] = fn; };
   const on = (r, h) => { handlers[r] = h; };
@@ -123,7 +123,7 @@ window.BB = (() => {
     document.querySelectorAll('.trail a').forEach(a => {
       const r = a.getAttribute('href').slice(1);
       a.setAttribute('aria-current', r === route ? 'page' : 'false');
-      a.classList.toggle('done', /^game/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
+      a.classList.toggle('done', /^game|^marco/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
     });
     const c = document.getElementById('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
