@@ -174,3 +174,5 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 .strokes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .strokes .card{padding:14px}.strokes h3{margin:0 0 2px}.strokes svg{width:100%;height:auto;display:block;margin:6px 0}
 @media(max-width:760px){.strokes{grid-template-columns:repeat(2,minmax(0,1fr))}.pads.four small{display:none}}
+.trail a{flex:none}
+@media(max-width:1500px){.trail a:not([aria-current=page]) span.t{display:none}.trail a:not([aria-current=page]){padding:0 6px}}

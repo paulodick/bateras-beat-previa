@@ -37,7 +37,7 @@ function drawLine(svg, sub, bars, o) {
     for (let bt = 0; bt < beats; bt++) {
       const gx = x0 + bt * beatW, step = (beatW - 18) / sub, xs = [];
       for (let s = 0; s < sub; s++) {
-        const f = o.first || 'D', x = gx + s * step, hand = i % 2 === 0 ? f : (f === 'D' ? 'E' : 'D');
+        const f = o.first || 'D', x = gx + s * step, hand = o.hand ? o.hand(i) : i % 2 === 0 ? f : (f === 'D' ? 'E' : 'D');
         const g = el('g', {}, svg);
         el('ellipse', {cx: x, cy: y, rx: 6.2, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', class: 'n'}, g);
         el('line', {x1: x + 5.6, x2: x + 5.6, y1: y - 1.5, y2: top - 20, class: 'st', 'stroke-width': 1.4}, g);
