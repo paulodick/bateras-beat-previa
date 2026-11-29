@@ -23,11 +23,12 @@ function start(ev, opt) {
   const ctx = BB.audio();
   const sub = opt.sub || 4, beat = 60 / opt.bpm, step = beat / sub, t0 = ctx.currentTime + .5 + 4 * beat;
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
-  const nBeats = Math.ceil(ev.length / sub), cv = opt.mode === 'ouvir' ? .3 : .9;
+  const nBeats = Math.ceil((opt.slots || ev.length) / sub), cv = opt.mode === 'ouvir' ? .3 : .9;
   for (let b = 0; b < nBeats; b++) BB.click(t0 + b * beat, b % 4 === 0, cv);
-  ev.forEach((e, i) => { e.t = t0 + i * step; e.res = null; });
+  ev.forEach((e, i) => { e.t = t0 + (e.slot !== undefined ? e.slot : i) * step; e.res = null; });
+  const slots = opt.slots || ev.length;
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand, !opt.dyn || e.acc ? 1 : SOFT));
-  cur = Object.assign({ev, beat, t0, end: t0 + ev.length * step + .3, last: -1}, opt);
+  cur = Object.assign({ev, beat, t0, end: t0 + slots * step + .3, last: -1}, opt);
 }
 function tick() {
   if (cur && BB.route === cfg.route) {
@@ -119,12 +120,13 @@ function buildExercise(def, k) {
   }
   function drawBlock(blk) { const gs = SC.drawLine(lines[0], sub, Math.min(2, st.bars - blk * 2), opts(blk, blk === nLines() - 1)); shownBlock = blk; return gs; }
   function eventsFor() {
-    const n = st.bars * per;
-    return Array.from({length: n}, (_, i) => ({hand: handAt(i), acc: accAt ? accAt(i) : false, bar: Math.floor(i / per), g: null, res: null}));
+    const n = st.bars * per, ev = [];
+    for (let i = 0; i < n; i++) { const h = handAt(i); if (h) ev.push({slot: i, hand: h, acc: accAt ? accAt(i) : false, bar: Math.floor(i / per), g: null, res: null}); }
+    return ev;
   }
   function bind(ev) {
-    if (st.mode === 'extend') ev.forEach((e, i) => { e.g = gsAll[i]; e.g.setAttribute('class', ''); });
-    else { const gs = drawBlock(0); ev.forEach((e, i) => { e.g = i < gs.length ? gs[i] : null; }); }
+    if (st.mode === 'extend') ev.forEach(e => { e.g = gsAll[e.slot]; e.g.setAttribute('class', ''); });
+    else { const gs = drawBlock(0); ev.forEach(e => { e.g = e.slot < gs.length ? gs[e.slot] : null; }); }
   }
   function follow(ev) {
     let line = -1;
@@ -137,7 +139,8 @@ function buildExercise(def, k) {
         if (blk !== shownBlock && h >= c.t0 - c.beat) {
           const gs = drawBlock(blk), base = blk * 2 * per;
           ev.forEach(e => { e.g = null; });
-          gs.forEach((g, j) => { const e = ev[base + j]; if (e) { e.g = g; if (e.res) g.classList.add(e.res); } });
+          const bySlot = {}; ev.forEach(e => { bySlot[e.slot] = e; });
+          gs.forEach((g, j) => { const e = bySlot[base + j]; if (e) { e.g = g; if (e.res) g.classList.add(e.res); } });
         }
       } else if (blk !== line) {
         if (line >= 0 && lines[line]) lines[line].classList.remove('line-on');
@@ -155,7 +158,7 @@ function buildExercise(def, k) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: D e K.' : 'Contagem de 4 cliques, depois toque com F e J.');
     if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: 'smooth'}); }
-    start(ev, {bpm: st.bpm, sub, dyn, mode, onTime: follow(ev), done: res => {
+    start(ev, {bpm: st.bpm, sub, dyn, mode, slots: st.bars * per, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));
       if (!res || mode === 'ouvir') { out.textContent = ''; return; }
       const g = res.filter(e => e.res === 'good').length, sw = res.filter(e => e.res === 'swap').length, dy = res.filter(e => e.res === 'dyn').length;
@@ -186,8 +189,8 @@ BB.init(cfg.route, () => {
   const mark = on => demos.forEach(x => { const a = x === on; x.classList.toggle('light', a); x.setAttribute('aria-pressed', a); });
   demos.forEach(b => b.addEventListener('click', () => {
     const d = cfg.demos[b.dataset.pat], sub = d.sub || 4, n = (d.bars || 1) * 4 * sub;
-    const ev = Array.from({length: n}, (_, i) => ({hand: d.hand ? d.hand(i) : (i % 2 === 0 ? 'D' : 'E'), acc: d.acc ? d.acc(i) : false, g: null}));
-    start(ev, {bpm: d.bpm || 60, sub, dyn: !!d.acc, mode: 'ouvir', lights: true, done: () => mark(null)});
+    const ev = []; for (let i = 0; i < n; i++) { const h = d.hand ? d.hand(i) : (i % 2 === 0 ? 'D' : 'E'); if (h) ev.push({slot: i, hand: h, acc: d.acc ? d.acc(i) : false, g: null}); }
+    start(ev, {bpm: d.bpm || 60, sub, slots: n, dyn: !!d.acc, mode: 'ouvir', lights: true, done: () => mark(null)});
     mark(b);
   }));
   BB.bindPads($('b-pL'), $('b-pR'), $('b-pLf'), $('b-pRf'));
