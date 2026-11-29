@@ -1,18 +1,11 @@
-/* Lição 2 · aula: acentos no toque simples (forte e fraco), com exercícios configuráveis */
-(function () {
-const $ = id => document.getElementById(id);
+/* aulas das lições (acentos, toque duplo...): exercícios com partitura, ouvir e tocar junto, avaliando tempo, mão e (se houver) força */
+window.BBAula = function (cfg) {
+const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^b-/, P + '-'));
 const SOFT = .38;                       /* volume da nota fraca em relação ao acento */
 let SC = null;                          /* drawLine, stepper e mkSvg vêm da aula 1 */
+const DYNPAGE = cfg.ex.some(d => d.acc);
 
-/* padrões de acento: i = índice da semicolcheia na música, b = compasso */
-const EX = [
-  {title: 'Exercício 1 · Acento no 1', txt: 'Forte no "1" de cada tempo e três fracas: "1 i e a". Movimentos: para baixo, leve, leve, para cima.', acc: i => i % 4 === 0, bars: 2},
-  {title: 'Exercício 2 · Mão forte, mão fraca', txt: 'A mão que começa toca sempre forte e a outra sempre fraca. Cada mão fica numa altura só: ótimo para sentir a diferença.', acc: i => i % 2 === 0, bars: 2},
-  {title: 'Exercício 3 · Acento andando', txt: 'A cada compasso o acento anda uma casa: no "1", no "i", no "e" e no "a". O acento troca de mão de um compasso para o outro.', acc: (i, b) => i % 4 === b % 4, bars: 4},
-  {title: 'Exercício 4 · Acento no 1 e no "a" (country)', txt: 'Dois acentos por tempo: no "1" e no "a". É o balanço de muita levada de country, galope e baião.', acc: i => i % 4 === 0 || i % 4 === 3, bars: 2},
-  {title: 'Exercício 5 · Acento na mão fraca', txt: 'Forte no "i" e no "a": quem acentua agora é a segunda mão. Mantenha a primeira bem baixa.', acc: i => i % 2 === 1, bars: 2},
-  {title: 'Exercício 6 · Acento de 3 em 3', txt: 'Um forte a cada 3 notas. O acento cai em lugares diferentes do tempo e só volta ao "1" depois de 3 compassos: conte "1 i e a" e não se perca.', acc: i => i % 3 === 0, bars: 3}
-];
+const EX = cfg.ex;
 
 /* sessão: uma por vez */
 let cur = null;
@@ -28,16 +21,16 @@ function stop() {
 function start(ev, opt) {
   stop();
   const ctx = BB.audio();
-  const beat = 60 / opt.bpm, step = beat / 4, t0 = ctx.currentTime + .5 + 4 * beat;
+  const sub = opt.sub || 4, beat = 60 / opt.bpm, step = beat / sub, t0 = ctx.currentTime + .5 + 4 * beat;
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
-  const nBeats = Math.ceil(ev.length / 4), cv = opt.mode === 'ouvir' ? .3 : .9;
+  const nBeats = Math.ceil(ev.length / sub), cv = opt.mode === 'ouvir' ? .3 : .9;
   for (let b = 0; b < nBeats; b++) BB.click(t0 + b * beat, b % 4 === 0, cv);
   ev.forEach((e, i) => { e.t = t0 + i * step; e.res = null; });
-  if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand, e.acc ? 1 : SOFT));
+  if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand, !opt.dyn || e.acc ? 1 : SOFT));
   cur = Object.assign({ev, beat, t0, end: t0 + ev.length * step + .3, last: -1}, opt);
 }
 function tick() {
-  if (cur && BB.route === 'aula2') {
+  if (cur && BB.route === cfg.route) {
     const h = BB.now(), c = cur;
     if (c.onTime) c.onTime(h);
     let idx = -1;
@@ -67,14 +60,14 @@ function tick() {
   requestAnimationFrame(tick);
 }
 function onHit(hand, t, vel, acc) {
-  if (BB.ctx) BB.snare(BB.ctx.currentTime + .002, hand || 'D', acc ? 1 : SOFT);
+  if (BB.ctx) BB.snare(BB.ctx.currentTime + .002, hand || 'D', DYNPAGE ? (acc ? 1 : SOFT) : (vel ? .45 + vel / 230 : .9));
   if (!cur || cur.mode !== 'junto') return;
   t -= (BB.S.lat || 0) / 1000;
   let best = null, bd = 1;
   cur.ev.forEach(e => { if (!e.res) { const d = t - e.t; if (Math.abs(d) < Math.abs(bd) && Math.abs(d) <= .09) { best = e; bd = d; } } });
   if (!best) return;
   if (!hand) hand = best.hand;
-  best.res = hand !== best.hand ? 'swap' : Math.abs(bd) > .07 ? 'miss' : (!!acc === !!best.acc ? 'good' : 'dyn');
+  best.res = hand !== best.hand ? 'swap' : Math.abs(bd) > .07 ? 'miss' : (!cur.dyn || !!acc === !!best.acc ? 'good' : 'dyn');
   if (best.g) best.g.classList.add(best.res);
 }
 
@@ -105,27 +98,29 @@ function buildExercise(def, k) {
   const out = document.createElement('span'); out.className = 'out';
   const best = document.createElement('span'); best.className = 'out';
   row.append(b1, b2, b3, out); card.append(row, best);
-  const showBest = () => { const v = (BB.S.aula2Best || {})[k]; best.textContent = v ? 'Seu melhor resultado: ' + v + '% no tempo, com a mão e a força certas.' : ''; };
+  const dyn = !!def.acc, sub = def.sub || 4, BK = cfg.route + 'Best';
+  const showBest = () => { const v = (BB.S[BK] || {})[k]; best.textContent = v ? 'Seu melhor resultado: ' + v + (dyn ? '% no tempo, com a mão e a força certas.' : '% no tempo e com a mão certa.') : ''; };
   showBest();
 
-  const per = 16, accAt = i => def.acc(i, Math.floor(i / per));
+  const per = 4 * sub, accAt = def.acc ? i => def.acc(i, Math.floor(i / per)) : null;
+  const handAt = i => def.hand ? def.hand(i, st.first) : (i % 2 === 0 ? st.first : (st.first === 'D' ? 'E' : 'D'));
   let lines = [], gsAll = [], shownBlock = -1;
   const nLines = () => Math.ceil(st.bars / 2);
-  const opts = (l, last) => ({slots: 2, first: st.first, timesig: l === 0 || st.mode === 'over', tempo: l === 0 || st.mode === 'over' ? st.bpm : null, firstBar: l * 2 + 1, final: last, idx0: l * 2 * per, acc: accAt});
+  const opts = (l, last) => ({slots: 2, first: st.first, timesig: l === 0 || st.mode === 'over', tempo: l === 0 || st.mode === 'over' ? st.bpm : null, firstBar: l * 2 + 1, final: last, idx0: l * 2 * per, acc: accAt, hand: handAt});
   function render() {
     box.innerHTML = ''; lines = []; gsAll = []; shownBlock = -1;
     if (st.mode === 'extend') {
       for (let l = 0; l < nLines(); l++) {
-        const svg = SC.mkSvg(def.title + ', compassos ' + (l * 2 + 1) + ' a ' + Math.min(st.bars, l * 2 + 2) + ', com acentos');
+        const svg = SC.mkSvg(def.title + ', compassos ' + (l * 2 + 1) + ' a ' + Math.min(st.bars, l * 2 + 2));
         box.appendChild(svg); lines.push(svg);
-        gsAll = gsAll.concat(SC.drawLine(svg, 4, Math.min(2, st.bars - l * 2), opts(l, l === nLines() - 1)));
+        gsAll = gsAll.concat(SC.drawLine(svg, sub, Math.min(2, st.bars - l * 2), opts(l, l === nLines() - 1)));
       }
-    } else { const svg = SC.mkSvg(def.title + ', com acentos'); box.appendChild(svg); lines.push(svg); drawBlock(0); }
+    } else { const svg = SC.mkSvg(def.title); box.appendChild(svg); lines.push(svg); drawBlock(0); }
   }
-  function drawBlock(blk) { const gs = SC.drawLine(lines[0], 4, Math.min(2, st.bars - blk * 2), opts(blk, blk === nLines() - 1)); shownBlock = blk; return gs; }
+  function drawBlock(blk) { const gs = SC.drawLine(lines[0], sub, Math.min(2, st.bars - blk * 2), opts(blk, blk === nLines() - 1)); shownBlock = blk; return gs; }
   function eventsFor() {
-    const n = st.bars * per, o = st.first === 'D' ? 'E' : 'D';
-    return Array.from({length: n}, (_, i) => ({hand: i % 2 === 0 ? st.first : o, acc: accAt(i), bar: Math.floor(i / per), g: null, res: null}));
+    const n = st.bars * per;
+    return Array.from({length: n}, (_, i) => ({hand: handAt(i), acc: accAt ? accAt(i) : false, bar: Math.floor(i / per), g: null, res: null}));
   }
   function bind(ev) {
     if (st.mode === 'extend') ev.forEach((e, i) => { e.g = gsAll[i]; e.g.setAttribute('class', ''); });
@@ -158,21 +153,21 @@ function buildExercise(def, k) {
   }
   function run(mode) {
     const ev = eventsFor(); bind(ev);
-    out.textContent = mode === 'ouvir' ? 'Ouvindo… o acento soa mais forte.' : 'Contagem de 4 cliques. Fracas: F e J. Fortes: D e K.';
+    out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: D e K.' : 'Contagem de 4 cliques, depois toque com F e J.');
     if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: 'smooth'}); }
-    start(ev, {bpm: st.bpm, mode, onTime: follow(ev), done: res => {
+    start(ev, {bpm: st.bpm, sub, dyn, mode, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));
       if (!res || mode === 'ouvir') { out.textContent = ''; return; }
       const g = res.filter(e => e.res === 'good').length, sw = res.filter(e => e.res === 'swap').length, dy = res.filter(e => e.res === 'dyn').length;
       const pct = Math.round(100 * g / res.length);
-      let msg = g + ' de ' + res.length + ' no tempo, com a mão e a força certas (' + pct + '%).';
+      let msg = g + ' de ' + res.length + (dyn ? ' no tempo, com a mão e a força certas (' : ' no tempo e com a mão certa (') + pct + '%).';
       if (dy) msg += ' ' + dy + ' com a força trocada.';
       if (sw) msg += ' ' + sw + ' com a mão trocada.';
-      msg += pct === 100 ? ' Perfeito: suba o andamento.' : pct >= 80 ? ' Muito bom. Repita mais uma vez.' : dy > sw ? ' Exagere a diferença: forte bem alto, fraco bem baixinho.' : ' Baixe o andamento e conte em voz alta.';
+      msg += pct === 100 ? ' Perfeito: suba o andamento.' : pct >= 80 ? ' Muito bom. Repita mais uma vez.' : dy > sw ? ' Exagere a diferença: forte bem alto, fraco bem baixinho.' : (cfg.tipLow || ' Baixe o andamento e conte em voz alta.');
       out.textContent = msg;
-      const B = BB.S.aula2Best || (BB.S.aula2Best = {});
+      const B = BB.S[BK] || (BB.S[BK] = {});
       if (!B[k] || pct > B[k]) B[k] = pct;
-      if (EX.every((_, j) => (B[j] || 0) >= 80)) BB.S.done.aula2 = true;
+      if (EX.every((_, j) => (B[j] || 0) >= 80)) BB.S.done[cfg.route] = true;
       BB.save(); showBest();
     }});
   }
@@ -183,20 +178,33 @@ function buildExercise(def, k) {
   return card;
 }
 
-BB.init('aula2', () => {
+BB.init(cfg.route, () => {
   SC = window.BBScore;
-  SC.drawLine($('b-anat'), 4, 1, {timesig: true, tempo: 60, final: true, acc: i => i % 4 === 0});
+  if (cfg.anat) SC.drawLine($('b-anat'), cfg.anat.sub || 4, 1, Object.assign({timesig: true, tempo: 60, final: true}, cfg.anat));
   EX.forEach((d, k) => $('b-exs').appendChild(buildExercise(d, k)));
-  const demos = document.querySelectorAll('[data-demo2]');
+  const demos = document.querySelectorAll('#' + P + '-demos [data-pat]');
   const mark = on => demos.forEach(x => { const a = x === on; x.classList.toggle('light', a); x.setAttribute('aria-pressed', a); });
-  const PAT = {fraco: () => false, forte: () => true, um: i => i % 4 === 0, mao: i => i % 2 === 0};
   demos.forEach(b => b.addEventListener('click', () => {
-    const f = PAT[b.dataset.demo2], ev = Array.from({length: 16}, (_, i) => ({hand: i % 2 === 0 ? 'D' : 'E', acc: f(i), g: null}));
-    start(ev, {bpm: 60, mode: 'ouvir', lights: true, done: () => mark(null)});
+    const d = cfg.demos[b.dataset.pat], sub = d.sub || 4, n = (d.bars || 1) * 4 * sub;
+    const ev = Array.from({length: n}, (_, i) => ({hand: d.hand ? d.hand(i) : (i % 2 === 0 ? 'D' : 'E'), acc: d.acc ? d.acc(i) : false, g: null}));
+    start(ev, {bpm: d.bpm || 60, sub, dyn: !!d.acc, mode: 'ouvir', lights: true, done: () => mark(null)});
     mark(b);
   }));
   BB.bindPads($('b-pL'), $('b-pR'), $('b-pLf'), $('b-pRf'));
   requestAnimationFrame(tick);
 });
-BB.on('aula2', {hit: onHit, esc: stop, leave: stop});
-})();
+BB.on(cfg.route, {hit: onHit, esc: stop, leave: stop});
+};
+
+/* Lição 2: acentos no toque simples */
+BBAula({route: 'aula2', prefix: 'b',
+  anat: {acc: i => i % 4 === 0},
+  demos: {fraco: {acc: () => false}, forte: {acc: () => true}, um: {acc: i => i % 4 === 0}},
+  ex: [
+    {title: 'Exercício 1 · Acento no 1', txt: 'Forte no "1" de cada tempo e três fracas: "1 i e a". Movimentos: para baixo, leve, leve, para cima.', acc: i => i % 4 === 0, bars: 2},
+    {title: 'Exercício 2 · Mão forte, mão fraca', txt: 'A mão que começa toca sempre forte e a outra sempre fraca. Cada mão fica numa altura só: ótimo para sentir a diferença.', acc: i => i % 2 === 0, bars: 2},
+    {title: 'Exercício 3 · Acento andando', txt: 'A cada compasso o acento anda uma casa: no "1", no "i", no "e" e no "a". O acento troca de mão de um compasso para o outro.', acc: (i, b) => i % 4 === b % 4, bars: 4},
+    {title: 'Exercício 4 · Acento no 1 e no "a" (country)', txt: 'Dois acentos por tempo: no "1" e no "a". É o balanço de muita levada de country, galope e baião.', acc: i => i % 4 === 0 || i % 4 === 3, bars: 2},
+    {title: 'Exercício 5 · Acento na mão fraca', txt: 'Forte no "i" e no "a": quem acentua agora é a segunda mão. Mantenha a primeira bem baixa.', acc: i => i % 2 === 1, bars: 2},
+    {title: 'Exercício 6 · Acento de 3 em 3', txt: 'Um forte a cada 3 notas. O acento cai em lugares diferentes do tempo e só volta ao "1" depois de 3 compassos: conte "1 i e a" e não se perca.', acc: i => i % 3 === 0, bars: 3}
+  ]});

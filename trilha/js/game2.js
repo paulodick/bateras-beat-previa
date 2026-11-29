@@ -1,13 +1,12 @@
 /* Passo 5: game da Lição 2, acentos no toque simples de 50 a 90 BPM com prova (tempo e força) */
-(function () {
-const $ = id => document.getElementById(id);
-const STEPS = [50, 60, 70, 80, 90], PROVA = 90;
+/* motor dos games de lição: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
+window.BBGame = function (cfg) {
+const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^h-/, P + '-'));
+const STEPS = cfg.steps, PROVA = cfg.prova, DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
 const CRIT = {treino: {prec: .85, sd: 25, miss: 4, drift: 5, dyn: .85}, prova: {prec: .90, sd: 18, miss: 2, drift: 3, dyn: .90}};
-/* frase de 8 compassos: acento no 1, mão forte e mão fraca, country (1 e a) e acento de 3 em 3 */
-const ACC = i => { const b = Math.floor(i / 16), j = i % 16; return b < 2 ? j % 4 === 0 : b < 4 ? j % 2 === 0 : b < 6 ? (j % 4 === 0 || j % 4 === 3) : (i - 96) % 3 === 0; };
-const PART = ['Acento no 1', 'Acento no 1', 'Mão forte, mão fraca', 'Mão forte, mão fraca', 'Country: 1 e a', 'Country: 1 e a', 'De 3 em 3', 'De 3 em 3'];
+const ACC = cfg.acc || (() => false), PART = cfg.part;
 const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
-const G = () => BB.S.game2;
+const G = () => BB.S[cfg.key];
 let mode = 'idle', run = null, calib = null, fx = [], flash = [0, 0];
 const lat = () => (BB.S.lat || 0) / 1000;
 
@@ -18,7 +17,7 @@ function startRun(isProva) {
   const t0 = ctx.currentTime + .7 + 4 * beat;
   const mute = isProva || G().step >= 2 ? [t0 + 16 * beat, t0 + 24 * beat] : null;
   const notes = [];
-  for (let i = 0; i < 128; i++) notes.push({t: t0 + i * six, hand: i % 2 === 0 ? 'D' : 'E', acc: ACC(i), res: null, err: 0, dyn: null});
+  for (let i = 0; i < 128; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
   const base = $('h-base').checked;
   for (let b = 0; b < 32; b++) {
@@ -63,7 +62,7 @@ function showCal() {
 }
 
 function onHit(hand, tRaw, vel, acc) {
-  if (BB.ctx && mode !== 'calib') BB.snare(BB.ctx.currentTime + .002, hand || 'D', acc ? 1 : .38);
+  if (BB.ctx && mode !== 'calib') BB.snare(BB.ctx.currentTime + .002, hand || 'D', DYN ? (acc ? 1 : .38) : (vel ? .45 + vel / 230 : .85));
   if (hand === 'E') flash[0] = performance.now(); else if (hand === 'D') flash[1] = performance.now();
   if (mode === 'calib') { if (!hand) flash[0] = flash[1] = performance.now(); calib.taps.push(tRaw); return; }
   if (mode !== 'run') return;
@@ -77,8 +76,8 @@ function onHit(hand, tRaw, vel, acc) {
   const a = Math.abs(ms);
   best.res = a <= 20 ? 'perfeito' : a <= 45 ? 'bom' : 'fora';
   if (best.res === 'fora') { run.combo = 0; pop(ms < 0 ? 'Adiantou' : 'Atrasou', hand, '#ff4d5e', ms); return; }
-  best.dyn = !!acc === best.acc;
-  if (!best.dyn) { run.combo = 0; pop(best.acc ? 'Era forte' : 'Era fraca', hand, '#a98bff', ms); return; }
+  if (DYN) best.dyn = !!acc === best.acc;
+  if (DYN && !best.dyn) { run.combo = 0; pop(best.acc ? 'Era forte' : 'Era fraca', hand, '#a98bff', ms); return; }
   run.combo++; run.best = Math.max(run.best, run.combo);
   run.score += Math.round((best.res === 'perfeito' ? 100 : 50) * (best.acc ? 1.5 : 1) * Math.min(4, Math.pow(2, Math.floor(run.combo / 16))));
   pop(best.res === 'perfeito' ? (best.acc ? 'Forte!' : 'Perfeito') : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee', ms);
@@ -108,11 +107,17 @@ function finishRun() {
     ['Faltas + sobras', String(miss), '≤ ' + c.miss, miss <= c.miss]];
   if (r.mute) checks.push(['Andamento sem clique', drift === 99 ? 'sem toques' : (drift >= 0 ? '+' : '−') + Math.abs(drift).toFixed(1) + ' BPM', '≤ ±' + c.drift + ' BPM', drift !== 99 && Math.abs(drift) <= c.drift]);
   const hitN = r.notes.filter(n => n.dyn !== null), dynOk = hitN.filter(n => n.dyn).length, dynPct = dynOk / N, dynBad = hitN.length - dynOk;
-  checks.push(['Forte e fraco certos', Math.round(dynPct * 100) + '%', '≥ ' + Math.round(c.dyn * 100) + '%', dynPct >= c.dyn]);
+  if (DYN) checks.push(['Forte e fraco certos', Math.round(dynPct * 100) + '%', '≥ ' + Math.round(c.dyn * 100) + '%', dynPct >= c.dyn]);
+  /* toque duplo: a 2ª nota de cada par deve ter força parecida com a 1ª (só com bateria MIDI) */
+  let even = null;
+  if (cfg.even) {
+    const rs = []; r.notes.forEach((n, i) => { const p = r.notes[i - 1]; if (i > 0 && n.hand === p.hand && n.vel && p.vel && (i === 1 || r.notes[i - 2].hand !== n.hand)) rs.push(n.vel / p.vel); });
+    if (rs.length >= 12) { even = rs.reduce((a, b) => a + b, 0) / rs.length; checks.push(['Força da 2ª nota do par' + (r.isProva ? '' : ' (aviso)'), Math.round(even * 100) + '% da 1ª', '≥ 85%', even >= .85, !r.isProva]); }
+  }
   const accMiss = hitN.filter(n => !n.dyn && n.acc).length, tapMiss = hitN.filter(n => !n.dyn && !n.acc).length;
   const partBad = [0, 0, 0, 0]; hitN.forEach(n => { if (!n.dyn) partBad[Math.floor(Math.floor((n.t - r.t0) / (r.beat * 4) + 1e-6) / 2)]++; });
   const ok = checks.every(x => x[3] || x[4]);
-  const sc = Math.min(prec, dynPct), stars = sc >= .95 ? 3 : sc >= .85 ? 2 : sc >= .7 ? 1 : 0;
+  const sc = DYN ? Math.min(prec, dynPct) : prec, stars = sc >= .95 ? 3 : sc >= .85 ? 2 : sc >= .7 ? 1 : 0;
   let head, next;
   if (r.isProva) {
     if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Lição concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a lição.'; } }
@@ -128,8 +133,9 @@ function finishRun() {
   } else { g.streak = 0; head = 'Passada não aprovada'; next = 'O contador de passadas seguidas voltou a zero.'; }
   BB.save();
   let tip;
-  const PN = ['acento no 1', 'mão forte e mão fraca', 'country (1 e a)', 'acento de 3 em 3'], worst = partBad.indexOf(Math.max(...partBad));
-  if (dynBad >= 6) tip = (accMiss > tapMiss ? 'Muitos acentos saíram fracos: suba mais a baqueta antes do forte.' : 'Muitas notas fracas saíram fortes: depois do acento, pare a baqueta embaixo (movimento para baixo).') + ' O trecho mais difícil foi ' + PN[worst] + '.';
+  const PN = cfg.partNames || ['', '', '', ''], worst = partBad.indexOf(Math.max(...partBad));
+  if (even !== null && even < .85) tip = 'A segunda nota de cada par está fraca (' + Math.round(even * 100) + '% da primeira). Deixe a baqueta quicar e complete com os dedos.';
+  else if (DYN && dynBad >= 6) tip = (accMiss > tapMiss ? 'Muitos acentos saíram fracos: suba mais a baqueta antes do forte.' : 'Muitas notas fracas saíram fortes: depois do acento, pare a baqueta embaixo (movimento para baixo).') + ' O trecho mais difícil foi ' + PN[worst] + '.';
   else if (troca >= 4) tip = 'Você trocou de mão ' + troca + ' vezes. Fale "direita, esquerda" baixinho e siga a cor da faixa.';
   else if (mean < -12) tip = 'Você está adiantando (média −' + Math.abs(Math.round(mean)) + ' ms). Solte a baqueta e deixe o rebote trabalhar.';
   else if (mean > 12) tip = 'Você está atrasando (média +' + Math.round(mean) + ' ms). Antecipe a subida da baqueta.';
@@ -141,7 +147,7 @@ function finishRun() {
   const s = document.createElement('div'); s.className = 'stars'; s.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + r.score.toLocaleString('pt-BR') + ' pts'; res.appendChild(s);
   const tb = document.createElement('table');
   checks.forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; const v = tr.insertCell(); v.textContent = x[1]; v.className = x[3] ? 'y' : (x[4] ? '' : 'n'); tr.insertCell().textContent = x[2]; });
-  [['Tendência média', (mean >= 0 ? '+' : '−') + Math.abs(Math.round(mean)) + ' ms'], ['Acentos fracos · fracas fortes', accMiss + ' · ' + tapMiss], ['Mãos trocadas', String(troca)], ['Maior sequência', String(r.best)]].forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
+  [['Tendência média', (mean >= 0 ? '+' : '−') + Math.abs(Math.round(mean)) + ' ms']].concat(DYN ? [['Acentos fracos · fracas fortes', accMiss + ' · ' + tapMiss]] : [], [['Mãos trocadas', String(troca)], ['Maior sequência', String(r.best)]]).forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
   res.appendChild(tb);
   const p1 = document.createElement('p'); p1.className = 'note'; p1.style.cssText = 'color:var(--ink);margin-top:10px'; p1.textContent = tip; res.appendChild(p1);
   const p2 = document.createElement('p'); p2.className = 'note'; p2.textContent = next; res.appendChild(p2);
@@ -183,7 +189,7 @@ function draw() {
   g.fillStyle = 'rgba(34,195,166,.08)'; g.fillRect(lx, 0, laneW, H);
   g.fillStyle = 'rgba(208,0,24,.10)'; g.fillRect(rx, 0, laneW, H);
   g.textAlign = 'center'; g.fillStyle = '#b8aeae'; g.font = '400 20px "Bebas Neue", sans-serif';
-  g.fillText('ESQUERDA · F / D', lx + laneW / 2, 26); g.fillText('DIREITA · J / K', rx + laneW / 2, 26);
+  g.fillText(DYN ? 'ESQUERDA · F / D' : 'ESQUERDA · F', lx + laneW / 2, 26); g.fillText(DYN ? 'DIREITA · J / K' : 'DIREITA · J', rx + laneW / 2, 26);
   if (run) {
     const muted = run.mute && tv >= run.mute[0] && tv < run.mute[1];
     for (let b = -4; b <= 32; b++) {
@@ -195,12 +201,12 @@ function draw() {
       if (run.mute && n.t >= run.mute[0] && n.t < run.mute[1]) continue;
       const y = hitY - (n.t - tv) * pps;
       if (y < 20 || y > H + 20 || n.res === 'perfeito' || n.res === 'bom') continue;
-      const x = n.hand === 'E' ? lx : rx, hh = n.acc ? 13 : 7, inset = n.acc ? 6 : 20;
-      g.globalAlpha = n.acc || n.res ? 1 : .62;
+      const x = n.hand === 'E' ? lx : rx, hh = !DYN ? 9 : n.acc ? 13 : 7, inset = !DYN ? 8 : n.acc ? 6 : 20;
+      g.globalAlpha = !DYN || n.acc || n.res ? 1 : .62;
       g.fillStyle = n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#e3122b'); rr(x + inset, y - hh, laneW - 2 * inset, 2 * hh, hh); g.fill();
       if (n.acc && !n.res) { g.strokeStyle = '#ffd166'; g.lineWidth = 3; rr(x + inset, y - hh, laneW - 2 * inset, 2 * hh, hh); g.stroke(); }
       g.globalAlpha = 1;
-      g.fillStyle = n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 ' + (n.acc ? 20 : 13) + 'px "Bebas Neue", sans-serif'; g.fillText(n.acc ? n.hand + ' >' : n.hand, x + laneW / 2, y + (n.acc ? 7 : 4.5));
+      g.fillStyle = n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 ' + (n.acc ? 20 : DYN ? 13 : 16) + 'px "Bebas Neue", sans-serif'; g.fillText(n.acc ? n.hand + ' >' : n.hand, x + laneW / 2, y + (n.acc ? 7 : DYN ? 4.5 : 5.5));
     }
     if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / run.beat); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
     if (muted) {
@@ -230,7 +236,7 @@ function draw() {
     const a = Math.max(0, 1 - (nowp - flash[i]) / 140);
     g.globalAlpha = a > 0 ? .35 + .65 * a : 1; g.fillStyle = a > 0 ? c : 'rgba(245,241,238,.08)'; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = c; g.lineWidth = 2; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.stroke();
-    g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(k === 'F' ? 'F · D>' : 'J · K>', x + laneW / 2, hitY + 52);
+    g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(DYN ? (k === 'F' ? 'F · D>' : 'J · K>') : k, x + laneW / 2, hitY + 52);
   });
   fx = fx.filter(f => nowp - f.at < 700);
   fx.forEach(f => {
@@ -241,7 +247,7 @@ function draw() {
   });
 }
 function loop() {
-  if (BB.route === 'game2') {
+  if (BB.route === cfg.route) {
     if (mode === 'run' && run) {
       const h = BB.now(), t = h - lat();
       for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { n.res = 'falta'; run.combo = 0; } }
@@ -254,25 +260,31 @@ function loop() {
 
 function midiPanel(info) {
   const m = BB.midi;
-  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : 'Teclado: F e J fracas, D e K acentos.';
-  if (info.note) t = 'Última batida: força ' + info.vel + ' → ' + (info.vel >= BB.S.accVel ? 'acento' : 'fraca') + '.';
+  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : DYN ? 'Teclado: F e J fracas, D e K acentos.' : 'Teclado: F esquerda, J direita.';
+  if (info.note) t = 'Última batida: força ' + info.vel + (DYN ? ' → ' + (info.vel >= BB.S.accVel ? 'acento' : 'fraca') : '') + '.';
   $('h-midiInfo').textContent = t;
 }
 
-BB.init('game2', () => {
+BB.init(cfg.route, () => {
   cv = $('h-cv'); g2 = cv.getContext('2d'); stage = $('h-stage');
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
   $('h-run').addEventListener('click', e => { e.currentTarget.blur(); startRun(false); });
   $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
   $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
-  $('h-reset').addEventListener('click', () => { BB.S.game2 = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; BB.save(); $('h-res').innerHTML = '<p class="note">Progresso zerado.</p>'; ui(); });
+  $('h-reset').addEventListener('click', () => { BB.S[cfg.key] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; BB.save(); $('h-res').innerHTML = '<p class="note">Progresso zerado.</p>'; ui(); });
   $('h-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('h-midiInfo').textContent = msg; });
-  $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel;
-  $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; BB.save(); });
+  if ($('h-accR')) { $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel;
+    $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; BB.save(); }); }
   BB.midi.listeners.push(midiPanel); midiPanel({});
   BB.bindPads($('h-pL'), $('h-pR'), $('h-pLf'), $('h-pRf'));
   showCal(); ui();
   requestAnimationFrame(loop);
 });
-BB.on('game2', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: abort, enter: () => { if (cv) { showCal(); ui(); } }});
-})();
+BB.on(cfg.route, {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: abort, enter: () => { if (cv) { showCal(); ui(); } }});
+};
+
+/* Lição 2: acentos no toque simples */
+BBGame({route: 'game2', prefix: 'h', key: 'game2', steps: [50, 60, 70, 80, 90], prova: 90, dyn: true,
+  acc: i => { const b = Math.floor(i / 16), j = i % 16; return b < 2 ? j % 4 === 0 : b < 4 ? j % 2 === 0 : b < 6 ? (j % 4 === 0 || j % 4 === 3) : (i - 96) % 3 === 0; },
+  part: ['Acento no 1', 'Acento no 1', 'Mão forte, mão fraca', 'Mão forte, mão fraca', 'Country: 1 e a', 'Country: 1 e a', 'De 3 em 3', 'De 3 em 3'],
+  partNames: ['acento no 1', 'mão forte e mão fraca', 'country (1 e a)', 'acento de 3 em 3']});
