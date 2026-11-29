@@ -2,8 +2,11 @@
 window.BB = (() => {
   const KEY = 'bb-trilha-v1';
   let S = {done: {}, lat: null, vis: 0, calSpread: 0, midiMode: 'one', midiMap: {},
-    game: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}};
+    game: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false},
+    game2: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}, accVel: 80};
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
+  if (!S.game2) S.game2 = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false};
+  if (!S.accVel) S.accVel = 80;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
   /* áudio */
@@ -33,9 +36,9 @@ window.BB = (() => {
   const click = (t, acc, vol) => tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol));
   /* caixa sintetizada: esteira (ruído), corpo (tom que cai) e ataque */
   let nb = null;
-  function snare(t, hand) {
+  function snare(t, hand, gain) {
     if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * .4, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const v = hand === 'E' ? .92 : 1;
+    const v = (hand === 'E' ? .92 : 1) * (gain === undefined ? 1 : gain);
     const n = ctx.createBufferSource(); n.buffer = nb; n.playbackRate.value = .94 + Math.random() * .12;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100;
     const bp = ctx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 4200; bp.gain.value = 6; bp.Q.value = .8;
@@ -52,7 +55,7 @@ window.BB = (() => {
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
 
   /* rotas */
-  const routes = ['postura', 'aula', 'game'], inits = {}, inited = {}, handlers = {};
+  const routes = ['postura', 'aula', 'game', 'aula2', 'game2'], inits = {}, inited = {}, handlers = {};
   let route = null;
   const init = (r, fn) => { inits[r] = fn; };
   const on = (r, h) => { handlers[r] = h; };
@@ -71,19 +74,20 @@ window.BB = (() => {
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 
   /* entradas */
-  function hit(hand, t, vel) { audio(); call(route, 'hit', hand, t, vel || 0); }
+  /* acc: true = acento (teclas D/K, botões fortes ou MIDI acima do limite), false = toque fraco */
+  function hit(hand, t, vel, acc) { audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false; call(route, 'hit', hand, t, vel || 0, acc); }
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
-    if ((k === 'f' || k === 'j') && handlers[route] && handlers[route].hit) { e.preventDefault(); audio(); hit(k === 'f' ? 'E' : 'D', evTime(e)); }
+    if ((k === 'f' || k === 'j' || k === 'd' || k === 'k') && handlers[route] && handlers[route].hit) { e.preventDefault(); audio(); hit(k === 'f' || k === 'd' ? 'E' : 'D', evTime(e), 0, k === 'd' || k === 'k'); }
     else if (e.code === 'Space' && handlers[route] && handlers[route].space) { e.preventDefault(); call(route, 'space'); }
     else if (e.key === 'Escape') call(route, 'esc');
   });
-  function bindPads(left, right) {
-    [[left, 'E'], [right, 'D']].forEach(([b, h]) => b.addEventListener('pointerdown', e => {
-      e.preventDefault(); audio(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 110); hit(h, evTime(e));
+  function bindPads(left, right, accL, accR) {
+    [[left, 'E', false], [right, 'D', false], [accL, 'E', true], [accR, 'D', true]].forEach(([b, h, a]) => b && b.addEventListener('pointerdown', e => {
+      e.preventDefault(); audio(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 110); hit(h, evTime(e), 0, a);
     }));
   }
 
@@ -119,7 +123,7 @@ window.BB = (() => {
     document.querySelectorAll('.trail a').forEach(a => {
       const r = a.getAttribute('href').slice(1);
       a.setAttribute('aria-current', r === route ? 'page' : 'false');
-      a.classList.toggle('done', r === 'game' ? !!S.game.done : !!S.done[r]);
+      a.classList.toggle('done', r === 'game' ? !!S.game.done : r === 'game2' ? !!S.game2.done : !!S.done[r]);
     });
     const c = document.getElementById('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
