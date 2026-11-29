@@ -2,7 +2,7 @@
 /* motor dos games de lição: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
 window.BBGame = function (cfg) {
 const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^h-/, P + '-'));
-const STEPS = cfg.steps, PROVA = cfg.prova, DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
+const STEPS = cfg.steps, PROVA = cfg.prova, BARS = cfg.bars || 8, MUTE = cfg.mute || [4, 6], DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
 const CRIT = {treino: {prec: .85, sd: 25, miss: 4, drift: 5, dyn: .85}, prova: {prec: .90, sd: 18, miss: 2, drift: 3, dyn: .90}};
 const ACC = cfg.acc || (() => false), PART = cfg.part;
 const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
@@ -15,19 +15,19 @@ function startRun(isProva) {
   const ctx = BB.audio();
   const bpm = isProva ? PROVA : STEPS[G().step], beat = 60 / bpm, six = beat / 4;
   const t0 = ctx.currentTime + .7 + 4 * beat;
-  const mute = isProva || G().step >= 2 ? [t0 + 16 * beat, t0 + 24 * beat] : null;
+  const mute = isProva || bpm >= 70 ? [t0 + MUTE[0] * 4 * beat, t0 + MUTE[1] * 4 * beat] : null;
   const notes = [];
-  for (let i = 0; i < 128; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
+  for (let i = 0; i < BARS * 16; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
   const base = $('h-base').checked;
-  for (let b = 0; b < 32; b++) {
+  for (let b = 0; b < BARS * 4; b++) {
     const t = t0 + b * beat, bar = Math.floor(b / 4), inBar = b % 4;
     if (mute && t >= mute[0] - 1e-6 && t < mute[1] - 1e-6) continue;
     BB.click(t, inBar === 0);
     if (base) { const ch = CH[bar % 2]; if (inBar % 2 === 0) BB.tone(ch[0], t, .28, 'triangle', .38); else ch[1].forEach(f => BB.tone(f, t, .14, 'triangle', .07)); }
   }
-  BB.click(t0 + 32 * beat, true); if (base) BB.tone(98, t0 + 32 * beat, .6, 'triangle', .38);
-  run = {bpm, isProva, beat, t0, tEnd: t0 + 32 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
+  BB.click(t0 + BARS * 4 * beat, true); if (base) BB.tone(98, t0 + BARS * 4 * beat, .6, 'triangle', .38);
+  run = {bpm, isProva, beat, t0, tEnd: t0 + BARS * 4 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
   mode = 'run'; fx = [];
   $('h-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a ' + PROVA + ' BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + ' Esc cancela.</p>';
   ui();
@@ -54,7 +54,7 @@ function finishCalib() {
 }
 function showCal() {
   const S = BB.S;
-  if (S.lat === null) return;
+  if (S.lat === null) { $('h-cal').textContent = 'Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som.'; $('h-cal').className = 'calib warn'; return; }
   let m = 'Atraso calibrado: ' + S.lat + ' ms (sua reação ao clique mais o do teclado ou da bateria). Ele é descontado de cada toque.';
   if (S.lat > 120) m += ' Está alto: se o fone for Bluetooth, troque por um com fio.';
   else if (S.calSpread > 45) m += ' Seus toques variaram bastante: repita com calma.';
@@ -115,13 +115,13 @@ function finishRun() {
     if (rs.length >= 12) { even = rs.reduce((a, b) => a + b, 0) / rs.length; checks.push(['Força da 2ª nota do par' + (r.isProva ? '' : ' (aviso)'), Math.round(even * 100) + '% da 1ª', '≥ 85%', even >= .85, !r.isProva]); }
   }
   const accMiss = hitN.filter(n => !n.dyn && n.acc).length, tapMiss = hitN.filter(n => !n.dyn && !n.acc).length;
-  const partBad = [0, 0, 0, 0]; hitN.forEach(n => { if (!n.dyn) partBad[Math.floor(Math.floor((n.t - r.t0) / (r.beat * 4) + 1e-6) / 2)]++; });
+  const partBad = new Array(Math.ceil(BARS / 2)).fill(0); hitN.forEach(n => { if (!n.dyn) partBad[Math.floor(Math.floor((n.t - r.t0) / (r.beat * 4) + 1e-6) / 2)]++; });
   const ok = checks.every(x => x[3] || x[4]);
   const sc = DYN ? Math.min(prec, dynPct) : prec, stars = sc >= .95 ? 3 : sc >= .85 ? 2 : sc >= .7 ? 1 : 0;
   let head, next;
   if (r.isProva) {
     if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Lição concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a lição.'; } }
-    else { g.provaStreak = 0; g.step = 3; head = 'Prova não aprovada'; next = 'Volte ao degrau de 80 BPM, firme o tempo e a força e tente de novo.'; }
+    else { g.provaStreak = 0; g.step = Math.max(0, STEPS.length - 2); head = 'Prova não aprovada'; next = 'Volte ao degrau de ' + STEPS[g.step] + ' BPM, firme o tempo e tente de novo.'; }
   } else if (ok) {
     g.streak++;
     if (g.streak >= 2) {
@@ -192,7 +192,7 @@ function draw() {
   g.fillText(DYN ? 'ESQUERDA · F / D' : 'ESQUERDA · F', lx + laneW / 2, 26); g.fillText(DYN ? 'DIREITA · J / K' : 'DIREITA · J', rx + laneW / 2, 26);
   if (run) {
     const muted = run.mute && tv >= run.mute[0] && tv < run.mute[1];
-    for (let b = -4; b <= 32; b++) {
+    for (let b = -4; b <= BARS * 4; b++) {
       const t = run.t0 + b * run.beat, y = hitY - (t - tv) * pps;
       if (y < 34 || y > H || (run.mute && t >= run.mute[0] && t < run.mute[1])) continue;
       g.fillStyle = b % 4 === 0 ? 'rgba(245,241,238,.28)' : 'rgba(245,241,238,.08)'; g.fillRect(lx, y, rx + laneW - lx, b % 4 === 0 ? 2 : 1);
@@ -214,8 +214,8 @@ function draw() {
       g.fillStyle = '#ff3347'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
       g.fillStyle = '#f5f1ee'; g.font = '500 15px Inter, sans-serif'; g.fillText('mantenha o tempo sozinho', cx, H * .36 + 26);
     }
-    const bar = Math.max(0, Math.min(8, Math.floor((tv - run.t0) / (4 * run.beat)) + 1));
-    g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif'; g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + bar + ' de 8', 14, 26); if (tv >= run.t0 && bar >= 1) { g.fillStyle = '#ffd166'; g.fillText(PART[bar - 1], 14, 46); }
+    const bar = Math.max(0, Math.min(BARS, Math.floor((tv - run.t0) / (4 * run.beat)) + 1));
+    g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif'; g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + bar + ' de ' + BARS, 14, 26); if (tv >= run.t0 && bar >= 1) { g.fillStyle = '#ffd166'; g.fillText(PART[bar - 1], 14, 46); }
     g.textAlign = 'right'; g.fillStyle = '#f5f1ee'; g.font = '400 30px "Bebas Neue", sans-serif'; g.fillText(run.score.toLocaleString('pt-BR') + ' PTS', W - 14, 32);
     const mult = Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
     g.font = '600 13px Inter, sans-serif'; g.fillStyle = mult > 1 ? '#ffd166' : '#b8aeae'; g.fillText('sequência ' + run.combo + (mult > 1 ? '  ×' + mult : ''), W - 14, 52);
