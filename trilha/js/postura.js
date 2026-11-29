@@ -6,7 +6,7 @@ function start() {
 const $ = id => document.getElementById(id);
 const fig = $('p-fig'), cv = $('p-c');
 const PH = [
-  {n:'Preparação', a:0, b:.18, go:.09, tip:'Baqueta no alto e punho estendido. Segure no ponto de apoio, a cerca de um terço da ponta de trás. Os dedos de trás ficam soltos, só encostados.'},
+  {n:'Preparo', a:0, b:.18, go:.09, tip:'Baqueta no alto e punho estendido. Segure no ponto de apoio, a cerca de um terço da ponta de trás. Os dedos de trás ficam soltos, só encostados.'},
   {n:'Descida', a:.18, b:.44, go:.32, tip:'O punho leva a baqueta para baixo sem apertar. O antebraço acompanha de leve; a força vem do peso, não do aperto.'},
   {n:'Impacto', a:.44, b:.52, go:.47, tip:'A ponta toca o pad e não fica presa. A mão continua relaxada para a baqueta poder voltar.'},
   {n:'Rebote', a:.52, b:1, go:.68, tip:'A baqueta gira no ponto de apoio e sobe sozinha: é a mola. Os dedos de trás só acompanham e devolvem a baqueta ao alto.'}
@@ -312,7 +312,8 @@ if (!window.THREE || !THREE.OrbitControls) {
     }
     const a = 'Punho ' + (p.w >= 0 ? '+' : '−') + Math.abs(Math.round(p.w)) + '°';
     if (a !== angTxt) { angTxt = a; $('p-angle').textContent = a; }
-    $('p-mark').style.left = (t * 100) + '%';
+    { const bs = document.querySelectorAll('#p-tl button'), k = PH.findIndex(q => t >= q.a && t < q.b), q = PH[Math.max(0, k)], b = bs[Math.max(0, k)];
+      if (b) $('p-mark').style.left = (b.offsetLeft + b.offsetWidth * (t - q.a) / (q.b - q.a)) + 'px'; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -325,6 +326,7 @@ BB.init('postura', async () => {
     await load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
   } catch (e) {}
   start();
+  try { BBCorpo.start(); } catch (e) { console.error(e); }
   const list = document.querySelectorAll('#p-check input');
   const sync = () => { const all = [...list].every(i => i.checked); document.getElementById('p-done').disabled = !all; };
   list.forEach(i => i.addEventListener('change', sync)); sync();

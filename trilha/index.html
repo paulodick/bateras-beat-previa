@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Bateras Beat — Toque simples</title>
+<title>BeatMaster — Bateras Beat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#postura">BATERAS <b>BEAT</b></a>
+  <a class="brand" href="#postura" aria-label="BeatMaster, da Bateras Beat">BEAT<b>MASTER</b><small>by Bateras Beat</small></a>
   <nav class="trail" aria-label="Trilha do curso">
     <a href="#postura"><span class="n">1</span><span class="t">Postura e pegada</span></a>
     <a href="#aula"><span class="n">2</span><span class="t">Toque simples e partitura</span></a>
@@ -36,7 +36,7 @@
       <div>
         <div class="stage" id="p-fig">
           <canvas id="p-c" aria-label="Mão estilizada em 3D segurando uma baqueta sobre um pad"></canvas>
-          <div class="hud"><div class="ph" id="p-phase">Preparação</div><div class="an" id="p-angle">Punho +36°</div></div>
+          <div class="hud"><div class="ph" id="p-phase">Preparo</div><div class="an" id="p-angle">Punho +36°</div></div>
           <div class="cams" id="p-cams" role="group" aria-label="Ângulo da câmera">
             <button type="button" data-v="aluno" aria-pressed="true">Visão do aluno</button>
             <button type="button" data-v="lado" aria-pressed="false">De lado</button>
@@ -45,10 +45,10 @@
           </div>
         </div>
         <div class="tl" id="p-tl" aria-label="Fases do golpe">
-          <button type="button" data-i="0" style="--f:18">Preparação</button>
-          <button type="button" data-i="1" style="--f:26">Descida</button>
-          <button type="button" data-i="2" style="--f:8">Impacto</button>
-          <button type="button" data-i="3" style="--f:48">Rebote</button>
+          <button type="button" data-i="0" style="--f:20">Preparo</button>
+          <button type="button" data-i="1" style="--f:24">Descida</button>
+          <button type="button" data-i="2" style="--f:20">Impacto</button>
+          <button type="button" data-i="3" style="--f:28">Rebote</button>
           <span class="mk" id="p-mark"></span>
         </div>
       </div>
@@ -71,7 +71,7 @@
           <label class="tg"><input type="checkbox" id="p-tTrail" checked><span class="dot" style="background:var(--gold)"></span>Caminho da ponta da baqueta</label>
         </div>
         <div aria-live="polite">
-          <h3 id="p-tipT">Preparação</h3>
+          <h3 id="p-tipT">Preparo</h3>
           <p class="small" id="p-tipX"></p>
           <p class="small muted" id="p-grip" style="margin:0"></p>
         </div>
@@ -81,11 +81,33 @@
 
   <section class="sec">
     <h2>Corpo antes da baqueta</h2>
-    <div class="grid2">
-      <div class="card"><h3>Sentado</h3><p class="small muted" style="margin:0">Banco na altura em que as coxas ficam paralelas ao chão ou levemente inclinadas para baixo. Pés inteiros no chão e costas retas, sem endurecer.</p></div>
-      <div class="card"><h3>O pad</h3><p class="small muted" style="margin:0">Pouco abaixo da altura do umbigo, à frente do corpo. As baquetas formam um V e tocam perto do centro.</p></div>
-      <div class="card"><h3>Braços</h3><p class="small muted" style="margin:0">Ombros soltos e cotovelos caídos ao lado do corpo. O antebraço fica quase paralelo ao pad.</p></div>
-      <div class="card"><h3>Mãos</h3><p class="small muted" style="margin:0">Ponto de apoio a um terço da ponta de trás, entre polegar e indicador. Os outros dedos só encostam: é a pinça, e a baqueta volta sozinha, como uma mola.</p></div>
+    <p class="muted">Escolha uma parte, mexa nos ajustes e veja o boneco mudar. Verde é certo, vermelho é para corrigir.</p>
+    <div class="p-layout">
+      <div>
+        <div class="stage" id="c-fig"><canvas id="c-cv" aria-label="Boneco estilizado sentado no banco, tocando um pad de estudo"></canvas>
+          <div class="cams" id="c-tabs" role="group" aria-label="Parte do corpo">
+            <button type="button" data-m="sentado" aria-pressed="true">Sentado</button>
+            <button type="button" data-m="pad" aria-pressed="false">O pad</button>
+            <button type="button" data-m="bracos" aria-pressed="false">Braços</button>
+            <button type="button" data-m="maos" aria-pressed="false">Mãos</button>
+          </div>
+        </div>
+      </div>
+      <aside class="card" style="display:grid;gap:14px">
+        <div><h3 id="c-title">Sentado</h3><p class="small muted" id="c-text" style="margin:0"></p></div>
+        <label class="field" data-for="sentado"><span>Altura do banco <output id="c-seatO" style="color:var(--ink)"></output></span><input type="range" id="c-seat" min="38" max="72" step="1" style="accent-color:var(--red)"></label>
+        <label class="field" data-for="pad"><span>Altura do pad <output id="c-padHO" style="color:var(--ink)"></output></span><input type="range" id="c-padH" min="50" max="95" step="1" style="accent-color:var(--red)"></label>
+        <label class="field" data-for="pad"><span>Distância do pad <output id="c-padXO" style="color:var(--ink)"></output></span><input type="range" id="c-padX" min="25" max="70" step="1" style="accent-color:var(--red)"></label>
+        <div class="field" data-for="bracos"><span>Postura</span>
+          <div class="seg"><label><input type="radio" name="c-tense" value="solto" checked><span>Certo: solto</span></label><label><input type="radio" name="c-tense" value="tenso"><span>Errado: tenso</span></label></div>
+        </div>
+        <button type="button" class="btn" id="c-hand" data-for="maos" hidden>Ver a mão de perto ↑</button>
+        <div id="c-fb" aria-live="polite" style="display:grid;gap:8px"></div>
+        <div class="row" style="margin:0;justify-content:space-between">
+          <label class="tg"><input type="checkbox" id="c-play" checked>Tocando D E D E</label>
+          <button type="button" class="btn ghost" id="c-reset" data-for="sentado pad">Voltar ao ideal</button>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -238,6 +260,7 @@
 </div></main>
 
 <script src="js/core.js"></script>
+<script src="js/corpo.js"></script>
 <script src="js/postura.js"></script>
 <script src="js/aula.js"></script>
 <script src="js/game.js"></script>
