@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bateras Beat — Toque simples</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#postura">BATERAS <b>BEAT</b></a>
+  <nav class="trail" aria-label="Trilha do curso">
+    <a href="#postura"><span class="n">1</span><span class="t">Postura e pegada</span></a>
+    <a href="#aula"><span class="n">2</span><span class="t">Toque simples e partitura</span></a>
+    <a href="#game"><span class="n">3</span><span class="t">Lição 1 · game</span></a>
+  </nav>
+  <div class="chips">
+    <button type="button" class="chip" id="chipLat" title="Calibração do atraso, no passo 3">Sem calibração</button>
+    <button type="button" class="chip" id="chipMidi" title="Conectar uma bateria eletrônica por USB (Chrome)">Conectar MIDI</button>
+  </div>
+</div></header>
+
+<!-- PASSO 1 -->
+<main data-route="postura" hidden><div class="wrap">
+  <section class="hero">
+    <p class="kicker">Passo 1 de 3</p>
+    <h1>Postura e pegada</h1>
+    <p class="lead">Antes do primeiro toque: como sentar, onde deixar o pad e como segurar a baqueta. Gire a mão 3D para ver de todos os ângulos.</p>
+  </section>
+
+  <section class="sec">
+    <div class="p-layout">
+      <div>
+        <div class="stage" id="p-fig">
+          <canvas id="p-c" aria-label="Mão estilizada em 3D segurando uma baqueta sobre um pad"></canvas>
+          <div class="hud"><div class="ph" id="p-phase">Preparação</div><div class="an" id="p-angle">Punho +36°</div></div>
+          <div class="cams" id="p-cams" role="group" aria-label="Ângulo da câmera">
+            <button type="button" data-v="aluno" aria-pressed="true">Visão do aluno</button>
+            <button type="button" data-v="lado" aria-pressed="false">De lado</button>
+            <button type="button" data-v="cima" aria-pressed="false">De cima</button>
+            <button type="button" data-v="frente" aria-pressed="false">De frente</button>
+          </div>
+        </div>
+        <div class="tl" id="p-tl" aria-label="Fases do golpe">
+          <button type="button" data-i="0" style="--f:18">Preparação</button>
+          <button type="button" data-i="1" style="--f:26">Descida</button>
+          <button type="button" data-i="2" style="--f:8">Impacto</button>
+          <button type="button" data-i="3" style="--f:48">Rebote</button>
+          <span class="mk" id="p-mark"></span>
+        </div>
+      </div>
+      <aside class="card" style="display:grid;gap:14px">
+        <div class="row" style="margin:0">
+          <button type="button" class="btn light" id="p-play">Pausar</button>
+          <label class="field" style="flex:1"><span>Velocidade <output id="p-spdO" style="color:var(--ink)">0,5×</output></span>
+            <input type="range" id="p-spd" min="0.1" max="1" step="0.05" value="0.5" style="accent-color:var(--red)"></label>
+        </div>
+        <div class="field"><span>Pegada</span>
+          <div class="seg">
+            <label><input type="radio" name="grip" value="alema"><span>Alemã</span></label>
+            <label><input type="radio" name="grip" value="americana" checked><span>Americana</span></label>
+            <label><input type="radio" name="grip" value="francesa"><span>Francesa</span></label>
+          </div>
+        </div>
+        <div>
+          <label class="tg"><input type="checkbox" id="p-tFul" checked><span class="dot" style="background:var(--red)"></span>Ponto de apoio (pinça)</label>
+          <label class="tg"><input type="checkbox" id="p-tBack" checked><span class="dot" style="background:var(--left)"></span>Dedos de trás trabalhando</label>
+          <label class="tg"><input type="checkbox" id="p-tTrail" checked><span class="dot" style="background:var(--gold)"></span>Caminho da ponta da baqueta</label>
+        </div>
+        <div aria-live="polite">
+          <h3 id="p-tipT">Preparação</h3>
+          <p class="small" id="p-tipX"></p>
+          <p class="small muted" id="p-grip" style="margin:0"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Corpo antes da baqueta</h2>
+    <div class="grid2">
+      <div class="card"><h3>Sentado</h3><p class="small muted" style="margin:0">Banco na altura em que as coxas ficam paralelas ao chão ou levemente inclinadas para baixo. Pés inteiros no chão e costas retas, sem endurecer.</p></div>
+      <div class="card"><h3>O pad</h3><p class="small muted" style="margin:0">Pouco abaixo da altura do umbigo, à frente do corpo. As baquetas formam um V e tocam perto do centro.</p></div>
+      <div class="card"><h3>Braços</h3><p class="small muted" style="margin:0">Ombros soltos e cotovelos caídos ao lado do corpo. O antebraço fica quase paralelo ao pad.</p></div>
+      <div class="card"><h3>Mãos</h3><p class="small muted" style="margin:0">Ponto de apoio a um terço da ponta de trás, entre polegar e indicador. Os outros dedos só encostam: é a pinça, e a baqueta volta sozinha, como uma mola.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Confira antes de seguir</h2>
+    <ul class="check" id="p-check">
+      <li><label class="tg"><input type="checkbox">Meu banco está na altura certa e os pés estão no chão.</label></li>
+      <li><label class="tg"><input type="checkbox">Meus ombros estão soltos e os cotovelos, caídos.</label></li>
+      <li><label class="tg"><input type="checkbox">Seguro a baqueta a um terço da ponta de trás.</label></li>
+      <li><label class="tg"><input type="checkbox">Deixo a baqueta voltar sozinha depois do toque.</label></li>
+    </ul>
+  </section>
+  <div class="next"><span class="muted small">Proporções e ângulos da mão 3D são aproximados.</span><button type="button" class="btn cta" id="p-done" style="min-height:52px;padding:0 26px;font-size:17px">Concluir postura e ir para a aula →</button></div>
+</div></main>
+
+<!-- PASSO 2 -->
+<main data-route="aula" hidden><div class="wrap">
+  <section class="hero">
+    <p class="kicker">Passo 2 de 3</p>
+    <h1>Toque simples e partitura</h1>
+    <p class="lead">Alternar as mãos, ler o toque na partitura da caixa e praticar no seu andamento. Uns 15 minutos.</p>
+  </section>
+
+  <section class="sec">
+    <h2>O toque simples</h2>
+    <div class="grid2" style="align-items:center">
+      <div>
+        <p>O toque simples, ou rulo simples, é uma mão de cada vez: <b>direita, esquerda, direita, esquerda</b>. Escrevemos <b>D E D E</b>. É a base de quase tudo na bateria: viradas, condução no chimbal e os rulos rápidos.</p>
+        <ol class="small">
+          <li><b>Golpe livre:</b> a baqueta desce, toca e volta sozinha. Não empurre o pad nem segure a baqueta lá embaixo.</li>
+          <li><b>Mesma altura:</b> as duas baquetas sobem igual. A mais baixa denuncia a mão mais fraca.</li>
+          <li><b>Devagar e contando:</b> velocidade vem depois do tempo certo.</li>
+        </ol>
+        <p class="small muted" style="margin:0">Erros comuns: a mão forte apressa, apertar a baqueta e subir o ombro em vez de usar o punho.</p>
+      </div>
+      <div class="card">
+        <div class="hands" aria-hidden="true">
+          <div class="hand e" id="a-hE">E<small>esquerda</small></div>
+          <div class="hand d" id="a-hD">D<small>direita</small></div>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button type="button" class="btn light" data-demo="1">Ouvir: uma por tempo</button>
+          <button type="button" class="btn" data-demo="2">Ouvir: duas por tempo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>A partitura da caixa</h2>
+    <p>A partitura mostra <b>quando</b> tocar. Na bateria, cada peça tem o seu lugar no pentagrama: a <b>caixa</b> fica no <b>3º espaço, contando de baixo</b>.</p>
+    <div class="card">
+      <svg class="score" id="a-anat" role="img" aria-label="Pentagrama com clave de percussão, andamento 60, compasso 4 por 4 e quatro semínimas na caixa" style="max-width:520px"></svg>
+      <ul class="small" style="margin-top:10px">
+        <li><b>♩ = 60:</b> o andamento, 60 tempos por minuto (60 BPM), o mesmo número do metrônomo.</li>
+        <li><b>Clave de percussão</b> (as duas barrinhas): avisa que é partitura de bateria.</li>
+        <li><b>4/4:</b> cada compasso tem 4 tempos. O número em cima de cada compasso é a contagem dos compassos.</li>
+        <li><b>Letras embaixo:</b> a mão de cada nota, D para direita e E para esquerda.</li>
+      </ul>
+    </div>
+    <div class="figs">
+      <div class="card"><h3>Semínima</h3><p class="small muted" style="margin:0">1 nota por tempo, haste sem barra. Conte: 1, 2, 3, 4.</p></div>
+      <div class="card"><h3>Colcheia</h3><p class="small muted" style="margin:0">2 notas por tempo, ligadas por 1 barra. Conte: 1 e, 2 e.</p></div>
+      <div class="card"><h3>Semicolcheia</h3><p class="small muted" style="margin:0">4 notas por tempo, ligadas por 2 barras. Conte: 1 i e a, 2 i e a.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Pratique lendo a partitura</h2>
+    <p>Em cada exercício, ajuste o <b>andamento</b>, a <b>duração em compassos</b>, a <b>mão que começa</b> e como a partitura aparece. <b>Estender</b> abre uma linha nova a cada 2 compassos e rola junto com a música. <b>Sobrescrever</b> mantém uma linha só e troca os compassos enquanto você toca. Toque com <b>F</b> (esquerda) e <b>J</b> (direita), com os botões abaixo ou com uma bateria MIDI.</p>
+    <div class="legend"><span class="g">no tempo e com a mão certa</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
+    <div id="a-exs"></div>
+    <div class="pads">
+      <button type="button" class="l" id="a-pL">E<small>mão esquerda · tecla F</small></button>
+      <button type="button" class="r" id="a-pR">D<small>mão direita · tecla J</small></button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Como funciona o game</h2>
+    <div class="grid2" style="align-items:center">
+      <div>
+        <p>No game, a partitura vira uma <b>pista</b>: as notas descem em duas faixas, a esquerda em verde-água e a direita em vermelho, e você toca quando a nota encosta na linha.</p>
+        <ol class="small">
+          <li><b>Calibre primeiro:</b> 16 cliques para descontar o atraso do computador.</li>
+          <li><b>Degraus de 50 a 100 BPM:</b> 8 compassos de semicolcheias; 2 passadas aprovadas seguidas liberam o próximo.</li>
+          <li><b>Pontos:</b> "Perfeito" até 20 ms, "Bom" até 45 ms; sequências multiplicam.</li>
+          <li><b>Sem clique:</b> a partir de 70 BPM, os compassos 5 e 6 ficam sem metrônomo.</li>
+          <li><b>Prova:</b> 100 BPM, sem pausa, 2 vezes seguidas.</li>
+        </ol>
+      </div>
+      <div class="card" style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center">
+        <svg class="score" id="a-map" role="img" aria-label="Um tempo de semicolcheias D E D E na partitura"></svg>
+        <svg viewBox="0 0 150 170" role="img" aria-label="A mesma sequência como notas caindo em duas faixas" style="width:100%">
+          <rect x="8" y="0" width="64" height="170" rx="8" fill="#22c3a6" opacity=".12"/><rect x="78" y="0" width="64" height="170" rx="8" fill="#d00018" opacity=".16"/>
+          <rect x="84" y="124" width="52" height="14" rx="7" fill="#e3122b"/><rect x="14" y="92" width="52" height="14" rx="7" fill="#22c3a6"/>
+          <rect x="84" y="60" width="52" height="14" rx="7" fill="#e3122b"/><rect x="14" y="28" width="52" height="14" rx="7" fill="#22c3a6"/>
+          <rect x="8" y="142" width="134" height="3" fill="#f5f1ee" opacity=".5"/>
+          <text x="40" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">F · E</text>
+          <text x="110" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">J · D</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+  <div class="next"><a href="#postura" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Postura</a><a href="#game">Ir para a Lição 1 · game →</a></div>
+</div></main>
+
+<!-- PASSO 3 -->
+<main data-route="game" hidden><div class="wrap">
+  <section class="hero">
+    <p class="kicker">Passo 3 de 3</p>
+    <h1>Lição 1 · Toques simples</h1>
+    <p class="lead">Semicolcheias D E D E, de 50 a 100 BPM. Duas passadas aprovadas seguidas liberam o próximo degrau; a prova final é a 100 BPM.</p>
+    <div class="steps" id="g-steps" role="group" aria-label="Degraus de BPM"></div>
+  </section>
+  <div class="g-layout">
+    <section>
+      <div class="gstage" id="g-stage"><canvas id="g-cv" aria-label="Pista de notas: faixa da mão esquerda e da mão direita"></canvas></div>
+      <div class="pads">
+        <button type="button" class="l" id="g-pL">E<small>mão esquerda · tecla F</small></button>
+        <button type="button" class="r" id="g-pR">D<small>mão direita · tecla J</small></button>
+      </div>
+    </section>
+    <aside class="card panel">
+      <div><div class="big"><span id="g-bpm">50</span><small>BPM</small></div><p class="note" id="g-info"></p></div>
+      <div class="btns">
+        <button type="button" class="btn light" id="g-run">Começar passada (Espaço)</button>
+        <button type="button" class="btn cta" id="g-prova">Fazer a prova a 100 BPM</button>
+        <button type="button" class="btn" id="g-calb">Calibrar atraso</button>
+      </div>
+      <div class="calib warn" id="g-cal">Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som.</div>
+      <details class="fine"><summary>Ajuste fino</summary>
+        <label>Atraso do toque <output id="g-latO">0 ms</output><input type="range" id="g-latR" min="-50" max="250" step="1" value="0"></label>
+        <label>Atraso da imagem <output id="g-visO">0 ms</output><input type="range" id="g-visR" min="-60" max="120" step="1" value="0"></label>
+        <p class="note" style="margin-top:6px">Notas cruzam a linha antes do clique? Aumente o atraso da imagem. Toques bons saem como "Atrasou"? Aumente o atraso do toque.</p>
+      </details>
+      <div style="display:grid;gap:8px">
+        <button type="button" class="btn" id="g-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+        <div id="g-midiBox" class="midibox" hidden>
+          <select id="g-midiMode" aria-label="Como tocar na bateria"><option value="one">Uma peça só (a caixa)</option><option value="two">Duas peças: uma para cada mão</option></select>
+          <button type="button" class="btn" id="g-learn" hidden>Escolher as peças de cada mão</button>
+        </div>
+        <p class="note" id="g-midiInfo"></p>
+      </div>
+      <label class="tg"><input type="checkbox" id="g-base" checked> Base de marcha (provisória)</label>
+      <div class="res" id="g-res" aria-live="polite"><p class="note">Toque no tempo do clique. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
+    </aside>
+  </div>
+  <div class="next"><a href="#aula" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula</a><button type="button" class="btn ghost" id="g-reset">Zerar progresso da lição</button></div>
+</div></main>
+
+<script src="js/core.js"></script>
+<script src="js/postura.js"></script>
+<script src="js/aula.js"></script>
+<script src="js/game.js"></script>
+<script>BB.boot();</script>
+</body>
+</html>
