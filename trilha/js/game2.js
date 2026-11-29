@@ -2,7 +2,7 @@
 /* motor dos games de lição: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
 window.BBGame = function (cfg) {
 const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^h-/, P + '-'));
-const STEPS = cfg.steps, PROVA = cfg.prova, BARS = cfg.bars || 8, MUTE = cfg.mute || [4, 6], DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
+const STEPS = cfg.steps, PROVA = cfg.prova, BARS = cfg.bars || 8, SUB = cfg.sub || 4, MUTE = cfg.mute || [4, 6], DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
 const CRIT = {treino: {prec: .85, sd: 25, miss: 4, drift: 5, dyn: .85}, prova: {prec: .90, sd: 18, miss: 2, drift: 3, dyn: .90}};
 const ACC = cfg.acc || (() => false), PART = cfg.part;
 const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
@@ -13,11 +13,11 @@ const lat = () => (BB.S.lat || 0) / 1000;
 function startRun(isProva) {
   if (mode !== 'idle') return;
   const ctx = BB.audio();
-  const bpm = isProva ? PROVA : STEPS[G().step], beat = 60 / bpm, six = beat / 4;
+  const bpm = isProva ? PROVA : STEPS[G().step], beat = 60 / bpm, six = beat / SUB;
   const t0 = ctx.currentTime + .7 + 4 * beat;
   const mute = isProva || bpm >= 70 ? [t0 + MUTE[0] * 4 * beat, t0 + MUTE[1] * 4 * beat] : null;
   const notes = [];
-  for (let i = 0; i < BARS * 16; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
+  for (let i = 0; i < BARS * 4 * SUB; i++) notes.push({t: t0 + i * six, hand: HAND(i), acc: ACC(i), res: null, err: 0, dyn: null});
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
   const base = $('h-base').checked;
   for (let b = 0; b < BARS * 4; b++) {
