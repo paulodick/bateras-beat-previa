@@ -92,8 +92,8 @@ function start(ev, opt) {
   const ctx = BB.audio();
   const beat = 60 / opt.bpm, step = beat / opt.sub, t0 = ctx.currentTime + .5 + 4 * beat;
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
-  const nBeats = Math.ceil(ev.length / opt.sub);
-  for (let b = 0; b < nBeats; b++) BB.click(t0 + b * beat, b % 4 === 0);
+  const nBeats = Math.ceil(ev.length / opt.sub), cv = opt.mode === 'ouvir' ? .35 : 1;
+  for (let b = 0; b < nBeats; b++) BB.click(t0 + b * beat, b % 4 === 0, cv);
   ev.forEach((e, i) => { e.t = t0 + i * step; e.res = null; });
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand));
   cur = Object.assign({ev, beat, t0, end: t0 + ev.length * step + .3, last: -1}, opt);

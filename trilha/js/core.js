@@ -30,15 +30,23 @@ window.BB = (() => {
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0001, t + d);
     o.connect(a); a.connect(master); o.start(t); o.stop(t + d + .02); live.push(o);
   }
-  const click = (t, acc) => tone(acc ? 2000 : 1300, t, .04, 'square', acc ? .2 : .13);
+  const click = (t, acc, vol) => tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol));
+  /* caixa sintetizada: esteira (ruído), corpo (tom que cai) e ataque */
   let nb = null;
   function snare(t, hand) {
-    if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * .25, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const n = ctx.createBufferSource(); n.buffer = nb;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .7;
-    const a = ctx.createGain(); a.gain.setValueAtTime(hand === 'D' ? .55 : .5, t); a.gain.exponentialRampToValueAtTime(.001, t + .16);
-    n.connect(f); f.connect(a); a.connect(master); n.start(t); n.stop(t + .2); live.push(n);
-    tone(200, t, .09, 'sine', .3);
+    if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * .4, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const v = hand === 'E' ? .92 : 1;
+    const n = ctx.createBufferSource(); n.buffer = nb; n.playbackRate.value = .94 + Math.random() * .12;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100;
+    const bp = ctx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 4200; bp.gain.value = 6; bp.Q.value = .8;
+    const a = ctx.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.95 * v, t + .002); a.gain.exponentialRampToValueAtTime(.18 * v, t + .05); a.gain.exponentialRampToValueAtTime(.001, t + .24);
+    n.connect(hp); hp.connect(bp); bp.connect(a); a.connect(master); n.start(t); n.stop(t + .26); live.push(n);
+    [[195, 152, .55, .14, 'triangle'], [335, 285, .28, .07, 'sine']].forEach(([f0, f1, g, d, type]) => {
+      const o = ctx.createOscillator(), e = ctx.createGain(); o.type = type;
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g * v, t + .002); e.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(e); e.connect(master); o.start(t); o.stop(t + d + .02); live.push(o);
+    });
   }
   function stopAll() { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.length = 0; }
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
