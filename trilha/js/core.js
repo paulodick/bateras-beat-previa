@@ -550,7 +550,7 @@ window.BB = (() => {
   }
 
   /* abre a calibração: na Prática atual ou, fora delas, na Prática 1 */
-  const PRACT = {game: 'g', game2: 'h', game3: 'i', marco: 'm', game4: 'q', game5: 'u', game6: 'w'};
+  const PRACT = {game: 'g', game2: 'h', game3: 'i', marco: 'm', game4: 'q', game5: 'u', game6: 'w', treino: 'f'};
   function openCalib() {
     const r = PRACT[route] ? route : 'game';
     if (r !== route) { history.pushState(null, '', '#' + r); show(r); }
@@ -562,8 +562,9 @@ window.BB = (() => {
   function welcome(r) {
     const d = $id('welcome'); if (!d || d.open) return;
     const done = () => { S.welcomed = true; save(); };
-    const f = r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
-    $id('welGo').textContent = f ? 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f) : 'Começar pela postura';
+    /* Treino livre fica fora dos 14 passos, mas o link direto vale do mesmo jeito */
+    const f = r === 'treino' ? {r: 'treino', k: 'Treino'} : r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
+    $id('welGo').textContent = !f ? 'Começar pela postura' : f.r === 'treino' ? 'Continuar para o Treino livre' : 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f);
     $id('welPost').hidden = !f; $id('welSkip').hidden = !!(f && f.r === 'marco');
     $id('welPost').onclick = () => { d.close(); done(); };
     $id('welGo').onclick = () => { d.close(); done(); if (!f) location.hash = 'postura'; };
