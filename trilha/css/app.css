@@ -249,7 +249,7 @@ body.noscroll{overflow:hidden}
 .dstep.doing i{border-color:var(--gold);background:linear-gradient(90deg,var(--gold) 50%,transparent 50%)}
 /* ---------- resultado da passada em destaque sobre a pista ---------- */
 .gres{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;z-index:3;
-  background:rgba(22,18,19,.97);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  background:#161213;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .gres h3{font-size:30px;margin:0 0 2px}.gres h3.ok{color:var(--ok)}.gres h3.no{color:var(--ink)}
 .gres .stars{font-size:28px}
 .gres .pts{font:400 22px/1 'Bebas Neue',sans-serif;letter-spacing:.03em;color:var(--muted);margin:2px 0 10px}
@@ -318,3 +318,4 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .donemsg{margin-top:12px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,var(--s1));border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line));display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .donemsg p{margin:0;flex:1 1 220px;font-weight:600;color:var(--ink)}
 .goal a.btn,.donemsg a.btn{text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px}
+.gres .note{color:#c9bfbf}

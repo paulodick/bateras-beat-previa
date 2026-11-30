@@ -83,7 +83,8 @@ function onHit(hand, tRaw, vel, acc) {
   run.score += Math.round((best.res === 'perfeito' ? 100 : 50) * (best.acc ? 1.5 : 1) * Math.min(4, Math.pow(2, Math.floor(run.combo / 16))));
   pop(best.res === 'perfeito' ? (best.acc ? 'Forte!' : 'Perfeito') : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee');
 }
-function pop(txt, hand, color, sub) { fx.push({txt, hand, color, sub, at: performance.now()}); if (fx.length > 8) fx.shift(); }
+/* no máximo um aviso por mão: o novo substitui o anterior daquela mão na hora (nunca se sobrepõem) */
+function pop(txt, hand, color, sub) { fx = fx.filter(f => f.hand !== hand); fx.push({txt, hand, color, sub, at: performance.now()}); }
 
 function finishRun() {
   const r = run, N = r.notes.length, g = G();
@@ -239,7 +240,8 @@ function draw() {
     const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(245,241,238,' + (.15 + .85 * a) + ')'; g.fill();
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
-    g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
+    const cardOpen = stage.querySelector('.gres:not([hidden])');   /* com o cartão de resultado aberto, nada de texto por trás */
+    if (!cardOpen) g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
   }
   /* faixa de topo: as notas passam por baixo dela e os rótulos nunca ficam cobertos */
   g.fillStyle = 'rgba(13,11,12,.94)'; g.fillRect(0, 0, W, TOP);
@@ -268,7 +270,7 @@ function draw() {
   fx = fx.filter(f => nowp - f.at < 700);
   fx.forEach(f => {
     const k = (nowp - f.at) / 700, x = f.hand === 'E' ? lx + laneW / 2 : rx + laneW / 2;
-    g.globalAlpha = 1 - k; g.fillStyle = f.color; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);
+    g.globalAlpha = 1 - k; g.fillStyle = f.color; BB.fitText(g, f.txt.toUpperCase(), laneW - 4, 26, '400 #px "Bebas Neue", sans-serif'); g.fillText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);   /* cabe na faixa: não invade o aviso da outra mão */
     if (f.sub) { g.font = '500 12px Inter, sans-serif'; g.fillText(f.sub, x, hitY - 8 - k * 30); }
     g.globalAlpha = 1;
   });
