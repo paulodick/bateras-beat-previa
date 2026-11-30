@@ -14,7 +14,7 @@ let cur = null;
 function lightsOff() { $('b-hE').classList.remove('on', 'big'); $('b-hD').classList.remove('on', 'big'); }
 function stop() {
   if (!cur) return;
-  BB.stopAll(); BB.stickPads($('b-pL').parentNode, false);
+  BB.stopAll(); BB.stickPads($('b-pL').parentNode, false); BB.playSpace(false);
   const c = cur; cur = null;
   c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
   lightsOff();
@@ -33,6 +33,7 @@ function start(ev, opt) {
   cur = Object.assign({ev, beat, t0, end: t0 + slots * step + .3, last: -1}, opt);
   BB.curAula = cur;                     /* exercício em andamento (testes) */
   BB.stickPads($('b-pL').parentNode, opt.mode === 'junto');
+  BB.playSpace(true);
 }
 function tick() {
   if (cur && BB.route === cfg.route) {
@@ -55,7 +56,7 @@ function tick() {
       c.ev.forEach(e => { if (!e.res && h - lat > e.t + .09) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
     }
     if (h > c.end) {
-      cur = null; BB.stickPads($('b-pL').parentNode, false);
+      cur = null; BB.stickPads($('b-pL').parentNode, false); BB.playSpace(false);
       c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
       lightsOff();
       if (c.mode === 'junto') c.ev.forEach(e => { if (!e.res) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
@@ -153,19 +154,15 @@ function buildExercise(def, k) {
       } else if (blk !== line) {
         if (line >= 0 && lines[line]) lines[line].classList.remove('line-on');
         line = blk;
-        const svg = lines[blk];
-        if (svg) {
-          svg.classList.add('line-on');
-          const r = svg.getBoundingClientRect();
-          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: BB.reduced ? 'auto' : 'smooth'});
-        }
+        if (lines[blk]) lines[blk].classList.add('line-on');
       }
+      /* a cada quadro: a linha atual inteira entre o cabeçalho e os pads (Sobrescrever: a linha única) */
+      BB.keepInView(st.mode === 'over' ? lines[0] : lines[blk], c.mode === 'ouvir');
     };
   }
   function run(mode) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (BB.touch ? (dyn ? 'Contagem de 4 cliques. Fracas: pads de baixo. Fortes: pads de cima (>).' : 'Contagem de 4 cliques, depois toque nos pads embaixo.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: R e U.' : 'Contagem de 4 cliques, depois toque com F e J.'));
-    const toTop = () => { if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); } };
     start(ev, {bpm: st.bpm, sub, dyn, mode, slots: st.bars * per, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));
       if (!res || mode === 'ouvir') { out.textContent = ''; return; }
@@ -183,7 +180,6 @@ function buildExercise(def, k) {
       BB.save(); showBest(); BB.aulaGoal(cfg.route, REQ, B);
       if (!was && BB.S.done[cfg.route]) BB.doneMsg(card, cfg.route, 'Aula concluída!');
     }});
-    toTop();   /* depois do start: já conta a altura dos pads fixos */
   }
   b1.addEventListener('click', () => { b1.blur(); run('ouvir'); });
   b2.addEventListener('click', () => { b2.blur(); run('junto'); });

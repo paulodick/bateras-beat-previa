@@ -458,6 +458,33 @@ window.BB = (() => {
   /* aulas: enquanto um exercício toca ("Tocar junto"), os pads ficam presos no rodapé da tela */
   function stickPads(pads, on) { if (pads) pads.classList.toggle('stick', !!on); }
   const padsH = () => { const p = document.querySelector('.pads.stick'); return p ? p.offsetHeight + 16 : 24; };
+  /* ---------- Aulas: a linha da partitura que está tocando fica sempre à vista ----------
+     Área visível = entre o cabeçalho fixo e o topo dos pads fixos, medida pela visualViewport (barra do Safari no iPhone).
+     Conferida a cada quadro; em "Tocar junto" a rolagem é instantânea (um toque na tela não a interrompe). */
+  function viewBox() {
+    const vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vBot = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const hd = document.querySelector('header.top'), p = document.querySelector('.pads.stick');
+    const top = Math.max(vTop, hd ? hd.getBoundingClientRect().bottom : 0) + 8;
+    const bot = Math.min(vBot, p ? p.getBoundingClientRect().top : vBot) - 8;
+    return {top, bot};
+  }
+  let smoothAt = 0;
+  function keepInView(el, smooth) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect(), b = viewBox();
+    if (r.top >= b.top && r.bottom <= b.bot) return false;
+    const room = b.bot - b.top - r.height;
+    const y = window.scrollY + r.top - b.top - Math.max(0, Math.min(40, room / 4));   /* a linha logo abaixo do cabeçalho, com folga */
+    if (smooth && !reduced) { if (performance.now() - smoothAt < 600) return true; smoothAt = performance.now(); window.scrollTo({top: y, behavior: 'smooth'}); }
+    else window.scrollTo({top: y, behavior: 'instant'});
+    return true;
+  }
+  /* enquanto um exercício toca: espaço no fim da página = pads fixos + 25% da tela, para a última linha sempre poder subir */
+  function playSpace(on) {
+    const m = $id('conteudo'); if (!m) return;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    m.style.paddingBottom = on ? Math.round(padsH() + vh * .25) + 'px' : '';
+  }
 
   /* ---------- critério de conclusão visível (Aulas e Postura) ---------- */
   const GOAL = 80;                                   /* % mínimo em cada exercício para concluir a Aula */
@@ -633,5 +660,5 @@ window.BB = (() => {
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
     const tr = $id('dTour'); if (tr) tr.addEventListener('click', () => { closeDrawer(); setTimeout(() => window.BBTour && BBTour.open(), 230); });
   }
-  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, practicePanel, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, practicePanel, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, keepInView, viewBox, playSpace, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
