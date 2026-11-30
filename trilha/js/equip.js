@@ -197,7 +197,8 @@ window.BBEquip = (() => {
     if (!dlg) build();
     if (dlg.open) return;
     opts = o || {};
-    step = n === 3 && E().input ? 3 : n === 3 ? 1 : n || 1;
+    const e = E(), resume = !e.input ? 1 : !e.out ? 2 : !calibrated() ? 3 : 1;   /* sem passo pedido: reabre no primeiro que falta */
+    step = n === 3 ? (e.input ? 3 : 1) : n || resume;
     opts.only3 = n === 3 && step === 3;
     render(); dlg.showModal();
   }
@@ -208,7 +209,7 @@ window.BBEquip = (() => {
     const t = setInterval(() => {
       if (E().setup !== null || !PRACTICES.includes(BB.route)) { clearInterval(t); return; }
       calm = document.querySelector('dialog[open]') ? 0 : calm + 1;
-      if (calm >= 2) { clearInterval(t); open(1, {after: then}); }
+      if (calm >= 2) { clearInterval(t); open(undefined, {after: then}); }
     }, 250);
     return true;
   }
