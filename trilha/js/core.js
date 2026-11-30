@@ -4,7 +4,8 @@ window.BB = (() => {
   let S = {done: {}, lat: null, vis: 0, calSpread: 0, midiMode: 'one', midiMap: {},
     game: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false},
     game2: {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}, accVel: 80};
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
+  let fresh = false;   /* primeiro acesso: nenhum progresso salvo ainda */
+  try { const raw = localStorage.getItem(KEY); fresh = raw === null; const s = JSON.parse(raw); if (s) S = Object.assign(S, s); } catch (e) {}
   ['game2', 'game3', 'game4', 'game5', 'game6', 'marco'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
   if (!S.accVel) S.accVel = 80;
   if (!S.done) S.done = {};
@@ -401,6 +402,19 @@ window.BB = (() => {
     m.hidden = !!done;
   }
 
-  function boot() { show(location.hash.slice(1) || 'postura'); }
+  /* boas-vindas: só no primeiro acesso; reabre pelo menu ("Como funciona o curso") */
+  function welcome() {
+    const d = $id('welcome'); if (!d || d.open) return;
+    const done = () => { S.welcomed = true; save(); };
+    $id('welGo').onclick = () => { d.close(); done(); location.hash = 'postura'; };
+    $id('welSkip').onclick = () => { d.close(); done(); };
+    d.oncancel = () => done();
+    d.showModal();
+  }
+  function boot() {
+    show(location.hash.slice(1) || 'postura');
+    if (fresh && !S.welcomed) welcome();
+    const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
+  }
   return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

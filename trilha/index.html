@@ -38,7 +38,23 @@
   </div>
   <div class="dsum"><div class="ring" id="dRing"><span id="dPct">0%</span></div><div><b id="dDone">0 de 0 passos</b><span class="small muted">concluídos</span></div><a class="btn cta" id="dCont" href="#">Continuar</a></div>
   <div id="dList"></div>
+  <button type="button" class="btn dhow" id="dHow">Como funciona o curso</button>
 </aside>
+
+<!-- boas-vindas: aparece só no primeiro acesso (sem progresso salvo) e pode ser reaberta pelo menu -->
+<dialog class="dlg wel" id="welcome" aria-labelledby="welT">
+  <p class="kicker">Bem-vindo ao BeatMaster</p>
+  <h2 id="welT">Como funciona o curso</h2>
+  <ul class="wl">
+    <li><b>O curso:</b> 2 módulos e 14 passos. Cada tema tem uma <b>Aula</b> (teoria e exercícios com partitura) e uma <b>Prática</b> (o game, com degraus de velocidade e uma prova no final).</li>
+    <li><b>Do que você precisa:</b> um pad de estudo ou uma bateria eletrônica, um par de baquetas e fone de ouvido.</li>
+    <li><b>Como tocar no app:</b> pelo teclado (F para a mão esquerda, J para a direita), tocando nos pads da tela ou com uma bateria eletrônica ligada por USB (MIDI).</li>
+  </ul>
+  <div class="row">
+    <button type="button" class="btn cta" id="welGo" autofocus>Começar pela postura</button>
+    <a href="#marco" class="welskip" id="welSkip">Já toco — ir para o Desafio do Módulo 1</a>
+  </div>
+</dialog>
 
 <!-- PASSO 1 -->
 <main data-route="postura" hidden><div class="wrap">

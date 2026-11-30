@@ -266,3 +266,10 @@ body.noscroll{overflow:hidden}
 /* ---------- pads presos no rodapé durante "Tocar junto" ---------- */
 .pads.stick{position:sticky;bottom:0;z-index:15;margin-top:12px;padding:16px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 16px)}
 .gstage canvas{touch-action:manipulation}
+/* ---------- boas-vindas ---------- */
+.wel{max-width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+.wel h2{font-size:clamp(32px,6vw,42px);margin-bottom:12px}
+.wl{padding-left:20px;color:var(--muted);font-size:15px}.wl b{color:var(--ink)}.wl li{margin-bottom:10px}
+.wel .row{justify-content:flex-start;gap:12px 18px}
+.welskip{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;font-size:15px;text-underline-offset:3px}
+.dhow{width:100%;margin-top:18px}
