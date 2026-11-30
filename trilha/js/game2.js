@@ -82,6 +82,12 @@ function onHit(hand, tRaw, vel, acc) {
 }
 /* no máximo um aviso por mão: o novo substitui o anterior daquela mão na hora (nunca se sobrepõem) */
 function pop(txt, hand, color, sub) { fx = fx.filter(f => f.hand !== hand); fx.push({txt, hand, color, sub, at: performance.now()}); }
+/* nota que passou sem toque: "Faltou" parado e legível; faltas seguidas da mesma mão só renovam o tempo dele (não piscam) */
+function popMiss(hand) {
+  const now = performance.now(), f = fx.find(x => x.hand === hand && x.still);
+  if (f) { f.last = now; return; }
+  fx = fx.filter(x => x.hand !== hand); fx.push({txt: 'Faltou', hand, color: '#ff4d5e', still: true, at: now, last: now});
+}
 
 function finishRun() {
   const r = run, N = r.notes.length, g = G();
@@ -221,10 +227,10 @@ function draw() {
       if (y < TOP - 14) continue;
       const x = n.hand === 'E' ? lx : rx, hh = !DYN ? 9 : n.acc ? 13 : 7, inset = !DYN ? 8 : n.acc ? 6 : 20;
       g.globalAlpha = !DYN || n.acc || n.res ? 1 : .62;
-      g.fillStyle = n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#3b82f6'); rr(x + inset, y - hh, laneW - 2 * inset, 2 * hh, hh); g.fill();
+      g.fillStyle = n.res === 'falta' ? '#ff4d5e' : n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#3b82f6'); rr(x + inset, y - hh, laneW - 2 * inset, 2 * hh, hh); g.fill();
       if (n.acc && !n.res) { g.strokeStyle = '#ffd166'; g.lineWidth = 3; rr(x + inset, y - hh, laneW - 2 * inset, 2 * hh, hh); g.stroke(); }
       g.globalAlpha = 1;
-      g.fillStyle = n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 ' + (n.acc ? 20 : DYN ? 13 : 16) + 'px "Bebas Neue", sans-serif'; g.fillText(n.acc ? n.hand + ' >' : n.hand, x + laneW / 2, y + (n.acc ? 7 : DYN ? 4.5 : 5.5));
+      g.fillStyle = n.res === 'falta' ? '#2a0508' : n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 ' + (n.acc ? 20 : DYN ? 13 : 16) + 'px "Bebas Neue", sans-serif'; g.fillText(n.acc ? n.hand + ' >' : n.hand, x + laneW / 2, y + (n.acc ? 7 : DYN ? 4.5 : 5.5));
     }
     if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / run.beat); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
     if (muted) {
@@ -267,10 +273,11 @@ function draw() {
     g.strokeStyle = c; g.lineWidth = 2; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.stroke();
     if (!BB.touch) { g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(DYN ? (k === 'F' ? 'F · R>' : 'J · U>') : k, x + laneW / 2, hitY + 52); }
   });
-  fx = fx.filter(f => nowp - f.at < 700);
+  fx = fx.filter(f => (f.still ? nowp - f.last < 750 : nowp - f.at < 700));
   fx.forEach(f => {
-    const k = (nowp - f.at) / 700, x = f.hand === 'E' ? lx + laneW / 2 : rx + laneW / 2;
-    g.globalAlpha = 1 - k; g.fillStyle = f.color; BB.fitText(g, f.txt.toUpperCase(), laneW - 4, 26, '400 #px "Bebas Neue", sans-serif'); g.fillText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);   /* cabe na faixa: não invade o aviso da outra mão */
+    const k = f.still ? 0 : (nowp - f.at) / 700, x = f.hand === 'E' ? lx + laneW / 2 : rx + laneW / 2;
+    g.globalAlpha = f.still ? Math.min(1, Math.max(0, 1 - (nowp - f.last - 450) / 300)) : 1 - k; g.fillStyle = f.color; BB.fitText(g, f.txt.toUpperCase(), laneW - 4, 26, '400 #px "Bebas Neue", sans-serif'); g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(13,11,12,.92)'; g.strokeText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);   /* contorno escuro: legível mesmo com notas passando por baixo */
+    g.fillStyle = f.color; g.fillText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);   /* cabe na faixa: não invade o aviso da outra mão */
     if (f.sub) { g.font = '500 12px Inter, sans-serif'; g.fillText(f.sub, x, hitY - 8 - k * 30); }
     g.globalAlpha = 1;
   });
@@ -279,7 +286,7 @@ function loop() {
   if (BB.route === cfg.route) {
     if (mode === 'run' && run) {
       const h = BB.now(), t = h - lat();
-      for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { n.res = 'falta'; run.combo = 0; } }
+      for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { n.res = 'falta'; run.combo = 0; popMiss(n.hand); } }
       if (h > run.tEnd + .35 + lat()) finishRun();
     } else if (mode === 'calib' && BB.ctx && BB.ctx.currentTime > calib.end) finishCalib();
     draw();
