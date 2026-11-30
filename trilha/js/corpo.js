@@ -23,6 +23,7 @@ function start() {
   const cam = new THREE.PerspectiveCamera(30, 1, 5, 2000);
   const ctl = new THREE.OrbitControls(cam, cv);
   ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minDistance = 40; ctl.maxDistance = 460; ctl.enablePan = false;
+  BB.orbit3d(fig, cv, cam, ctl);
   scene.add(new THREE.HemisphereLight(0xfff3e6, 0x2a1416, .75));
   const key = new THREE.DirectionalLight(0xfff6ee, 1.5);
   key.position.set(160, 300, -140); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .4;

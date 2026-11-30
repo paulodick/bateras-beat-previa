@@ -227,6 +227,37 @@ window.BB = (() => {
     }
   });
 
+  /* cenas 3D: a página continua rolando por cima do canvas.
+     Roda do mouse nunca é capturada (zoom só com Ctrl + roda); no toque, arrastar na vertical rola a página
+     e só o arrasto horizontal (ou dois dedos) gira a cena. */
+  function orbit3d(stage, cv, cam, ctl) {
+    const V3 = THREE.Vector3, up = new V3(0, 1, 0);
+    ctl.enableZoom = false;
+    if (THREE.TOUCH) ctl.touches = {ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE};
+    cv.style.touchAction = 'pan-y';
+    const turn = dx => {
+      const off = cam.position.clone().sub(ctl.target).applyAxisAngle(up, -2 * Math.PI * dx / (stage.clientHeight || 400));
+      cam.position.copy(ctl.target).add(off); ctl.update();
+    };
+    cv.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return;            /* sem Ctrl: deixa a página rolar */
+      e.preventDefault();
+      const off = cam.position.clone().sub(ctl.target), d = off.length() * (e.deltaY > 0 ? 1.1 : 1 / 1.1);
+      off.setLength(Math.max(ctl.minDistance, Math.min(ctl.maxDistance, d)));
+      cam.position.copy(ctl.target).add(off); ctl.update();
+    }, {passive: false});
+    let sx = 0, sy = 0, lx = 0, dir = null;
+    const one = e => e.touches.length === 1 && e.target === cv;
+    /* na fase de captura, antes do OrbitControls (que bloquearia a rolagem) */
+    stage.addEventListener('touchstart', e => { if (!one(e)) return; e.stopPropagation(); const t = e.touches[0]; sx = lx = t.clientX; sy = t.clientY; dir = null; }, {capture: true, passive: true});
+    stage.addEventListener('touchmove', e => {
+      if (!one(e)) return; e.stopPropagation();
+      const t = e.touches[0];
+      if (!dir) { const dx = t.clientX - sx, dy = t.clientY - sy; if (Math.hypot(dx, dy) < 8) return; dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; lx = t.clientX; }
+      if (dir === 'h') { turn(t.clientX - lx); lx = t.clientX; }
+    }, {capture: true, passive: true});
+  }
+
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

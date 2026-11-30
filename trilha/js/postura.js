@@ -35,6 +35,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const cam = new THREE.PerspectiveCamera(34, 1, 1, 1000);
   const ctl = new THREE.OrbitControls(cam, cv);
   ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minDistance = 28; ctl.maxDistance = 200; ctl.enablePan = false;
+  BB.orbit3d(fig, cv, cam, ctl);
 
   scene.add(new THREE.AmbientLight(0xfff1e0, .5));
   const key = new THREE.DirectionalLight(0xffffff, .8);
