@@ -344,7 +344,11 @@ window.BB = (() => {
   /* uma frase do que melhorar, a partir do desempenho da passada */
   function advice(o) {
     /* o: {ok, prec, mean, troca, fora, miss, touched, dynBad, failed: [{k, txt}], okTip} */
-    if (!o.touched) return touch ? 'Não recebi nenhum toque. Toque nos pads Esquerda e Direita, embaixo da pista, ou confira a bateria MIDI.' : 'Não recebi nenhum toque. Confira as teclas F e J ou o pad.';
+    /* o.acc: a Prática usa acento (teclas R/U e 4 pads) */
+    if (!o.touched) return touch
+      ? (o.acc ? 'Não recebi nenhum toque. Toque nos pads embaixo da pista: os de cima (>) são os fortes e os de baixo, os fracos. Ou confira a bateria MIDI.'
+               : 'Não recebi nenhum toque. Toque nos pads Esquerda e Direita, embaixo da pista, ou confira a bateria MIDI.')
+      : (o.acc ? 'Não recebi nenhum toque. Confira as teclas F, J, R e U ou o pad.' : 'Não recebi nenhum toque. Confira as teclas F e J ou o pad.');
     if (o.prec < .5) return 'Diminua a pressa: conte em voz alta e acerte o tempo antes de pensar na velocidade.';
     const lado = Math.abs(o.mean) < 6 ? 'tocar mais regular: os toques ficam ora antes, ora depois do clique' : o.mean < 0 ? 'não adiantar: você está tocando antes do clique' : 'não atrasar: você está tocando depois do clique';
     if (o.prec < .85) {

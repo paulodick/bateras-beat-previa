@@ -145,7 +145,7 @@ function finishRun() {
     drift: 'segurar o andamento sem o clique (você ' + (drift > 0 ? 'acelerou' : 'desacelerou') + ')', bal: 'equilibrar a força das duas mãos', dyn: 'acertar forte e fraco', even: 'a 2ª nota do par sair tão forte quanto a 1ª'};
   const failed = checks.filter(x => !x[3] && !x[4]).map(x => ({k: x[5], txt: FAIL[x[5]]}));
   const okTip = trend < -12 ? 'Aprovado! Só cuidado para não adiantar: espere o clique.' : trend > 12 ? 'Aprovado! Só cuidado para não atrasar: antecipe a subida da baqueta.' : 'Tempo firme. Continue assim.';
-  const tip = BB.advice({ok, prec, mean: trend, troca, fora, miss, touched, dynBad: DYN ? dynBad : 0, dynWhere: PN[worst], failed, okTip});
+  const tip = BB.advice({ok, prec, mean: trend, troca, fora, miss, touched, acc: DYN, dynBad: DYN ? dynBad : 0, dynWhere: PN[worst], failed, okTip});
   const res = $('h-res'); res.innerHTML = '';
   const h = document.createElement('h3'); h.className = ok ? 'ok' : 'no'; h.textContent = head; res.appendChild(h);
   const s = document.createElement('div'); s.className = 'stars'; s.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + r.score.toLocaleString('pt-BR') + ' pontos'; res.appendChild(s);
