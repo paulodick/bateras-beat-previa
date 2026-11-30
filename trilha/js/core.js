@@ -258,6 +258,37 @@ window.BB = (() => {
     }, {capture: true, passive: true});
   }
 
+  /* Práticas no celular: botões (Começar / Calibrar) passam para cima da pista */
+  const touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function gameLayout() {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const apply = () => document.querySelectorAll('.g-layout').forEach(L => {
+      const sec = L.querySelector(':scope > section'), btns = L.querySelector('.btns');
+      if (!sec || !btns) return;
+      if (!L._mark) { L._mark = document.createComment('btns'); btns.parentNode.insertBefore(L._mark, btns); }
+      if (mq.matches) { if (btns.parentNode !== sec) sec.insertBefore(btns, sec.firstChild); }
+      else if (btns.previousSibling !== L._mark) L._mark.parentNode.insertBefore(btns, L._mark.nextSibling);
+    });
+    if (mq.addEventListener) mq.addEventListener('change', apply); else mq.addListener(apply);
+    apply();
+  }
+  /* ao começar a passada ou a calibração: pista inteira na tela, com a linha de acerto e os pads */
+  function showStage(st) {
+    if (!st) return;
+    const head = document.querySelector('.top'), hh = head ? head.offsetHeight : 0;
+    const r = st.getBoundingClientRect(), pads = st.parentNode.querySelector('.pads');
+    const bottom = pads ? pads.getBoundingClientRect().bottom : r.bottom;
+    if (r.top >= hh - 1 && bottom <= window.innerHeight + 1) return;
+    window.scrollTo({top: Math.max(0, window.scrollY + r.top - hh - 8), behavior: reduced ? 'auto' : 'smooth'});
+  }
+  /* rótulo que cabe na largura (texto da pista) */
+  function fitText(g, txt, maxW, size, font) {
+    let s = size; g.font = font.replace('#', s);
+    while (s > 11 && g.measureText(txt).width > maxW) { s--; g.font = font.replace('#', s); }
+  }
+  document.addEventListener('DOMContentLoaded', gameLayout);
+
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

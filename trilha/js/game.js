@@ -28,14 +28,14 @@ function startRun(isProva) {
   run = {bpm, isProva, beat, t0, tEnd: t0 + 32 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
   mode = 'run'; fx = [];
   $('g-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a 100 BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + ' Esc cancela.</p>';
-  ui();
+  ui(); BB.showStage(stage);
 }
 function startCalib() {
   if (mode !== 'idle') return;
   const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
   for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
   calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; ui();
+  mode = 'calib'; ui(); BB.showStage(stage);
 }
 function finishCalib() {
   const c = calib, offs = [];
@@ -164,7 +164,7 @@ function ui() {
   $('g-bpm').textContent = run ? run.bpm : STEPS[g.step];
   $('g-info').textContent = run && run.isProva ? 'Prova · ' + g.provaStreak + ' de 2 aprovadas seguidas' : 'Degrau ' + (g.step + 1) + ' de 6 · ' + g.streak + ' de 2 passadas aprovadas';
   ['g-run', 'g-prova', 'g-calb'].forEach(id => { $(id).disabled = busy; });
-  $('g-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : 'Tocando… (Esc cancela)') : 'Começar passada (Espaço)';
+  $('g-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : BB.touch ? 'Tocando…' : 'Tocando… (Esc cancela)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
 }
 
 /* pista */
@@ -175,17 +175,16 @@ function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const bgr = g.createRadialGradient(W / 2, H * .9, 10, W / 2, H * .9, H);
   bgr.addColorStop(0, '#2a0d10'); bgr.addColorStop(1, '#0d0b0c'); g.fillStyle = bgr; g.fillRect(0, 0, W, H);
-  const laneW = Math.min(130, W * .22), gap = 14, cx = W / 2, lx = cx - gap / 2 - laneW, rx = cx + gap / 2, hitY = H - 92;
+  const laneW = Math.min(130, W * .22), gap = 14, cx = W / 2, lx = cx - gap / 2 - laneW, rx = cx + gap / 2, hitY = H - (BB.touch ? 44 : 92), TOP = 72;
   const pps = (hitY - 30) / 1.7, tv = BB.ctx ? BB.now() + (BB.S.vis || 0) / 1000 : 0;
   g.fillStyle = 'rgba(34,195,166,.08)'; g.fillRect(lx, 0, laneW, H);
   g.fillStyle = 'rgba(208,0,24,.10)'; g.fillRect(rx, 0, laneW, H);
-  g.textAlign = 'center'; g.fillStyle = '#b8aeae'; g.font = '400 20px "Bebas Neue", sans-serif';
-  g.fillText('ESQUERDA · F', lx + laneW / 2, 26); g.fillText('DIREITA · J', rx + laneW / 2, 26);
+  g.textAlign = 'center';
   if (run) {
     const muted = run.mute && tv >= run.mute[0] && tv < run.mute[1];
     for (let b = -4; b <= 32; b++) {
       const t = run.t0 + b * run.beat, y = hitY - (t - tv) * pps;
-      if (y < 34 || y > H || (run.mute && t >= run.mute[0] && t < run.mute[1])) continue;
+      if (y < TOP || y > H || (run.mute && t >= run.mute[0] && t < run.mute[1])) continue;
       g.fillStyle = b % 4 === 0 ? 'rgba(245,241,238,.28)' : 'rgba(245,241,238,.08)'; g.fillRect(lx, y, rx + laneW - lx, b % 4 === 0 ? 2 : 1);
     }
     for (const n of run.notes) {
@@ -193,23 +192,16 @@ function draw() {
       const y = hitY - (n.t - tv) * pps;
       if (y < 20 || y > H + 20 || n.res === 'perfeito' || n.res === 'bom') continue;
       const x = n.hand === 'E' ? lx : rx;
+      if (y < TOP - 10) continue;
       g.fillStyle = n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#e3122b'); rr(x + 8, y - 9, laneW - 16, 18, 9); g.fill();
       g.fillStyle = n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 16px "Bebas Neue", sans-serif'; g.fillText(n.hand, x + laneW / 2, y + 5.5);
     }
     if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / run.beat); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
     if (muted) {
-      g.fillStyle = 'rgba(13,11,12,.6)'; g.fillRect(lx, 34, rx + laneW - lx, hitY - 44);
+      g.fillStyle = 'rgba(13,11,12,.6)'; g.fillRect(lx, TOP, rx + laneW - lx, hitY - TOP - 10);
       g.fillStyle = '#ff3347'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
       g.fillStyle = '#f5f1ee'; g.font = '500 15px Inter, sans-serif'; g.fillText('mantenha o tempo sozinho', cx, H * .36 + 26);
     }
-    const bar = Math.max(0, Math.min(8, Math.floor((tv - run.t0) / (4 * run.beat)) + 1));
-    g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif'; g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + bar + ' de 8', 14, 26);
-    g.textAlign = 'right'; g.fillStyle = '#f5f1ee'; g.font = '400 30px "Bebas Neue", sans-serif'; g.fillText(run.score.toLocaleString('pt-BR') + ' PTS', W - 14, 32);
-    const mult = Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
-    g.font = '600 13px Inter, sans-serif'; g.fillStyle = mult > 1 ? '#ffd166' : '#b8aeae'; g.fillText('sequência ' + run.combo + (mult > 1 ? '  ×' + mult : ''), W - 14, 52);
-    g.textAlign = 'center';
-    const p = Math.max(0, Math.min(1, (tv - run.t0) / (run.tEnd - run.t0)));
-    g.fillStyle = 'rgba(245,241,238,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = '#d00018'; g.fillRect(0, 0, W * p, 4);
   } else if (mode === 'calib') {
     g.fillStyle = '#f5f1ee'; g.font = '400 42px "Bebas Neue", sans-serif'; g.fillText('CALIBRAÇÃO', cx, H * .3);
     g.font = '500 15px Inter, sans-serif'; g.fillText('Toque junto com cada clique (16 cliques)', cx, H * .3 + 28); g.fillText(calib.taps.length + ' toques', cx, H * .3 + 52);
@@ -217,14 +209,30 @@ function draw() {
     const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(208,0,24,' + (.15 + .85 * a) + ')'; g.fill();
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
-    g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : 'Aperte Espaço para começar a passada', cx, H * .4);
+    g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
   }
+  /* faixa de topo: as notas passam por baixo dela e os rótulos nunca ficam cobertos */
+  g.fillStyle = 'rgba(13,11,12,.94)'; g.fillRect(0, 0, W, TOP);
+  g.fillStyle = 'rgba(245,241,238,.12)'; g.fillRect(0, TOP, W, 1);
+  if (run) {
+    const bar = Math.max(0, Math.min(8, Math.floor((tv - run.t0) / (4 * run.beat)) + 1));
+    g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif'; g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + bar + ' de ' + 8, 12, 22);
+    g.textAlign = 'right'; g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(run.score.toLocaleString('pt-BR') + ' PTS', W - 12, 25);
+    const mult = Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
+    g.font = '600 12px Inter, sans-serif'; g.fillStyle = mult > 1 ? '#ffd166' : '#b8aeae'; g.fillText('sequência ' + run.combo + (mult > 1 ? '  ×' + mult : ''), W - 12, 42);
+    const p = Math.max(0, Math.min(1, (tv - run.t0) / (run.tEnd - run.t0)));
+    g.fillStyle = 'rgba(245,241,238,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = '#d00018'; g.fillRect(0, 0, W * p, 4);
+  }
+  g.textAlign = 'center'; g.fillStyle = '#d8cfcf';
+  const labL = BB.touch ? 'ESQUERDA' : 'ESQUERDA · ' + ('F'), labR = BB.touch ? 'DIREITA' : 'DIREITA · ' + ('J');
+  BB.fitText(g, labL, laneW - 6, 19, '400 #px "Bebas Neue", sans-serif');   /* o mesmo tamanho nas duas faixas */
+  g.fillText(labL, lx + laneW / 2, TOP - 9); g.fillText(labR, rx + laneW / 2, TOP - 9);
   const nowp = performance.now();
   [[lx, '#22c3a6', 0, 'F'], [rx, '#e3122b', 1, 'J']].forEach(([x, c, i, k]) => {
     const a = Math.max(0, 1 - (nowp - flash[i]) / 140);
     g.globalAlpha = a > 0 ? .35 + .65 * a : 1; g.fillStyle = a > 0 ? c : 'rgba(245,241,238,.08)'; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = c; g.lineWidth = 2; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.stroke();
-    g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(k, x + laneW / 2, hitY + 52);
+    if (!BB.touch) { g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(k, x + laneW / 2, hitY + 52); }
   });
   fx = fx.filter(f => nowp - f.at < 700);
   fx.forEach(f => {
