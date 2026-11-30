@@ -51,6 +51,7 @@ window.BBEquip = (() => {
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.addEventListener('click', fn); return b; };
   function later() {   /* "Fazer depois": volta a aparecer uma vez, ao abrir a primeira Prática */
     const e = E(); if (e.setup !== 'done') e.setup = 'later';
+    if (PRACTICES.includes(BB.route)) e.pracShown = true;   /* adiado já dentro de uma Prática: não reaparece na próxima */
     BB.save(); close();
   }
   function close() { stopCal(); if (dlg.open) dlg.close(); changed(); if (opts.after) { const f = opts.after; opts.after = null; f(); } }
@@ -201,9 +202,9 @@ window.BBEquip = (() => {
     render(); dlg.showModal();
   }
   /* primeira Prática: se o aluno adiou o assistente, ele aparece de novo uma vez */
-  function atPractice() {
+  function atPractice(then) {
     const e = E();
-    if (e.setup === 'later' && !e.pracShown) { e.pracShown = true; BB.save(); setTimeout(() => open(1), 300); return true; }
+    if (e.setup === 'later' && !e.pracShown) { e.pracShown = true; BB.save(); setTimeout(() => open(1, {after: then}), 300); return true; }
     return false;
   }
 
@@ -219,7 +220,9 @@ window.BBEquip = (() => {
   function onRoute() {
     pads();
     const r = BB.route; if (!PRACTICES.includes(r)) return;
-    if (!atPractice()) autoMic();
+    const tour = () => { if (!BB.S.tour && window.BBTour) BBTour.auto(); };
+    if (atPractice(tour)) return;
+    autoMic(); tour();
   }
   window.addEventListener('hashchange', () => setTimeout(onRoute, 0));
   document.addEventListener('DOMContentLoaded', () => {
@@ -227,4 +230,50 @@ window.BBEquip = (() => {
     BB.refreshTop(); setTimeout(onRoute, 0);
   });
   return {open, status, calibrated, atPractice, MIC_ROUTES, autoMic, get micErr() { return micErr; }, onChange: f => listeners.push(f), get input() { return E().input; }, get out() { return E().out; }, CAN, NAMES};
+})();
+
+/* ---------- "Como funciona a Prática": apresentação curta (3 telas), na primeira vez que o aluno abre uma Prática ----------
+   Cada regra é explicada aqui uma vez: pista e linha de acerto, passada, degraus e prova, resultado e "Ver detalhes". */
+window.BBTour = (() => {
+  const LANES = '<svg viewBox="0 0 150 170" role="img" class="tourart" aria-label="Notas caindo em duas faixas: esquerda e direita, até a linha de acerto"> <rect x="8" y="0" width="64" height="170" rx="8" fill="#22c3a6" opacity=".12"/><rect x="78" y="0" width="64" height="170" rx="8" fill="#3b82f6" opacity=".16"/> <rect x="84" y="124" width="52" height="14" rx="7" fill="#3b82f6"/><rect x="14" y="92" width="52" height="14" rx="7" fill="#22c3a6"/> <rect x="84" y="60" width="52" height="14" rx="7" fill="#3b82f6"/><rect x="14" y="28" width="52" height="14" rx="7" fill="#22c3a6"/> <rect x="8" y="142" width="134" height="3" fill="#f5f1ee" opacity=".5"/> <text x="40" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">F · E</text> <text x="110" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">J · D</text> </svg>';
+  const SCREENS = [
+    {t: 'A pista', h: LANES + '<p>As notas descem em duas faixas: a <b>esquerda</b> em verde-água e a <b>direita</b> em azul. Toque quando a nota encostar na linha.</p><p>Cada toque sai como <b>no tempo</b>, <b>quase</b> ou <b>fora do tempo</b>. Uma <b>passada</b> é a música inteira da Prática, do começo ao fim.</p>'},
+    {t: 'Degraus e prova', h: '<p>Cada Prática tem <b>degraus</b> de velocidade, do mais lento ao mais rápido. Passe 2 vezes seguidas num degrau para liberar o próximo.</p><p>Em alguns compassos o clique some: mantenha o tempo sozinho.</p><p>Depois do último degrau libera a <b>prova</b>: 2 passadas aprovadas seguidas concluem a Prática.</p>'},
+    {t: 'Resultado', h: '<p>No fim de cada passada aparecem as estrelas, os pontos e uma dica do que melhorar.</p><p>Em <b>Ver detalhes</b> fica tudo: cada nota num gráfico, quanto você adiantou ou atrasou e o equilíbrio entre as mãos.</p>'}
+  ];
+  let dlg = null, i = 0;
+  function build() {
+    dlg = document.createElement('dialog'); dlg.className = 'dlg tour'; dlg.id = 'tour'; dlg.setAttribute('aria-labelledby', 'tourT');
+    dlg.innerHTML = '<p class="kicker" id="tourK"></p><h2 id="tourT"></h2><div id="tourB"></div><div class="tourdots" aria-hidden="true"><i></i><i></i><i></i></div><div class="row" id="tourR"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('cancel', e => { e.preventDefault(); done(); });
+  }
+  const btn = (t, c, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = c; b.textContent = t; b.addEventListener('click', f); return b; };
+  function done() { BB.S.tour = true; BB.save(); if (dlg.open) dlg.close(); }
+  function render() {
+    const s = SCREENS[i];
+    document.getElementById('tourK').textContent = 'Como funciona a Prática · ' + (i + 1) + ' de ' + SCREENS.length;
+    document.getElementById('tourT').textContent = s.t;
+    document.getElementById('tourB').innerHTML = s.h;
+    dlg.querySelectorAll('.tourdots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    const r = document.getElementById('tourR'); r.innerHTML = '';
+    r.append(btn('Pular', 'linkbtn', done));
+    const nav = document.createElement('div'); nav.className = 'row'; nav.style.margin = '0';
+    if (i > 0) nav.append(btn('Voltar', 'btn', () => { i--; render(); }));
+    nav.append(i < SCREENS.length - 1 ? btn('Próximo', 'btn cta', () => { i++; render(); }) : btn('Entendi', 'btn cta', done));
+    r.append(nav);
+    nav.lastChild.focus();
+  }
+  function open() { if (!dlg) build(); if (dlg.open) return; i = 0; render(); dlg.showModal(); nav0(); }
+  function nav0() { const b = dlg.querySelector('#tourR .btn.cta'); if (b) b.focus(); }
+  /* automática: espera os outros diálogos (boas-vindas, assistente) fecharem */
+  function auto() {
+    let calm = 0;
+    const t = setInterval(() => {
+      if (BB.S.tour || !['game', 'game2', 'game3', 'marco', 'game4', 'game5', 'game6', 'treino'].includes(BB.route)) { clearInterval(t); return; }
+      calm = document.querySelector('dialog[open]') ? 0 : calm + 1;
+      if (calm >= 2) { clearInterval(t); open(); }
+    }, 300);
+  }
+  return {open, auto, get seen() { return !!BB.S.tour; }};
 })();

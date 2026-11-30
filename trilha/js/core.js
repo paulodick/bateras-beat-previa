@@ -19,6 +19,8 @@ window.BB = (() => {
      Quem já usava o app: entrada deduzida do aparelho; com calibração salva, o assistente não reaparece sozinho. */
   /* v5: Aulas com 3 exercícios obrigatórios (os 3 primeiros); quem já tinha 80% neles passa a ter a Aula concluída */
   ['aula2', 'aula3', 'aula4', 'aula5', 'aula6'].forEach(r => { const B = S[r + 'Best'] || {}; if ([0, 1, 2].every(j => (B[j] || 0) >= 80)) S.done[r] = true; });
+  /* v5: apresentação "Como funciona a Prática" já vista? quem já tem progresso em alguma Prática não precisa dela */
+  if (S.tour === undefined) S.tour = ['game', 'game2', 'game3', 'game4', 'game5', 'game6', 'marco'].some(k => S[k] && (S[k].unlocked > 0 || (S[k].passed || []).length || S[k].done));
   if (!S.equip) {
     const tch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     S.equip = fresh || !S.welcomed ? {input: null, out: null, setup: null, pracShown: false}
@@ -568,6 +570,7 @@ window.BB = (() => {
     body.appendChild(fine);
     fine.querySelector('#' + P + '-latR').addEventListener('input', ev => { const v = +ev.target.value; if (S.equip.input === 'mic') S.latMic = v; else S.lat = v; save(); if (o.refresh) o.refresh(); });
     fine.querySelector('#' + P + '-visR').addEventListener('input', ev => { S.vis = +ev.target.value; save(); if (o.refresh) o.refresh(); });
+    body.appendChild(mk('Como funciona a Prática', () => window.BBTour && BBTour.open())); body.lastChild.className = 'linkbtn';
     if (p('reset')) body.appendChild(p('reset'));
     aside.appendChild(det);
     return {lock, adjs: det};
@@ -628,6 +631,7 @@ window.BB = (() => {
     show(entry || 'postura'); booted = true;
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
+    const tr = $id('dTour'); if (tr) tr.addEventListener('click', () => { closeDrawer(); setTimeout(() => window.BBTour && BBTour.open(), 230); });
   }
   return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, practicePanel, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

@@ -453,3 +453,11 @@ body.show-pads .g-layout .pads{display:grid}
 .adjfine output{color:var(--muted)}
 .adjs.recs .frec{border-top:0;padding:0 14px 14px}
 @media(max-width:767px){.g-layout section>.calib{margin:0 0 12px}}
+/* apresentação "Como funciona a Prática" */
+.tour{max-width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+.tour h2{font-size:clamp(28px,6vw,36px);margin-bottom:8px}
+.tour .tourart{display:block;width:120px;margin:4px auto 12px}
+.tour p b{color:var(--ink)}
+.tourdots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.tourdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tourdots i.on{background:var(--ink)}
+.tour .row{justify-content:space-between;align-items:center}

@@ -369,7 +369,6 @@ window.BBScore = {drawLine, stepper, mkSvg, COUNT, lineSpecs, drawFixed, capWidt
 BB.init('aula', () => {
   const anat = () => drawFixed($('a-anat'), 1, 1, {timesig: true, tempo: 60, final: true});
   anat(); onLayout(anat);
-  drawLine($('a-map'), 4, 1, {beats: 1, compact: true});
   EX.forEach((d, k) => $('a-exs').appendChild(buildExercise(d, k)));
   BB.aulaGoal('aula', EX.length, BB.S.aulaBest || {});
   const demos = document.querySelectorAll('[data-demo]');
