@@ -79,7 +79,7 @@ function onHit(hand, tRaw, vel) {
   for (const n of run.notes) { if (n.res) continue; const d = t - n.t; if (Math.abs(d) < Math.abs(bd) && Math.abs(d) <= .12) { best = n; bd = d; } if (n.t > t + .12) break; }
   if (!best) { run.extra++; run.extras.push({t, hand: hand || null, vel: vel || null}); run.combo = 0; pop('Toque a mais', hand || 'D', '#ff4d5e'); return; }
   if (!hand) { hand = best.hand; flash[hand === 'E' ? 0 : 1] = performance.now(); }
-  const ms = bd * 1000; best.err = ms; best.played = hand; if (vel) best.vel = vel;
+  const ms = bd * 1000; best.err = ms; best.played = hand; if (vel) best.vel = vel; if (BB.hitSrc === 'mic' && window.BBMic) best.peak = BBMic.lastPeak;   /* volume medido (mesma escala da calibração de força) */
   if (best.hand !== hand) { best.res = 'troca'; run.combo = 0; pop('Mão trocada', hand, '#ffb020'); return; }
   const a = Math.abs(ms);
   best.res = BB.judgeMs(a);

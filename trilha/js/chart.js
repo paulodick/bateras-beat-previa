@@ -109,13 +109,17 @@ window.BBChart = (function () {
         sr += ' Força: veja a lista abaixo do gráfico.';
       }
       if (hasAcc) {
-        const parts = (mic ? [['', vn]] : [['Esquerda', vn.filter(n => (n.played || n.hand) === 'E')], ['Direita', vn.filter(n => (n.played || n.hand) === 'D')]]).map(([nm, a]) => {
-          const f = a.filter(n => n.acc).map(n => n.vel), w = a.filter(n => !n.acc).map(n => n.vel);
-          if (f.length < 2 || w.length < 2) return null;
-          const x = mean(f) / Math.max(1, mean(w));
-          return (nm ? nm + ': ' : '') + 'fortes ' + num(mean(f)) + ', fracas ' + num(mean(w)) + ' (' + x.toFixed(1).replace('.', ',') + ' vezes)';
-        }).filter(Boolean);
-        if (parts.length) add('Forte contra fraco' + (mic ? unit : '') + ': ' + parts.join(' · ') + '. Quanto maior a diferença, mais claro o acento.');
+        /* mesma medida e mesmo texto da calibração de força: mediana do forte ÷ mediana do fraco
+           (microfone: o volume medido; bateria MIDI: a força de cada batida) */
+        const val = n => (mic ? n.peak : n.vel), med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+        const ratio = a => { const f = a.filter(n => n.acc && val(n)).map(val), w = a.filter(n => !n.acc && val(n)).map(val); return f.length >= 2 && w.length >= 2 ? med(f) / Math.max(1e-6, med(w)) : null; };
+        const fx = x => x.toFixed(1).replace('.', ',');
+        if (mic) { const x = ratio(vn); if (x) add('Forte contra fraco: o forte saiu ' + fx(x) + ' vezes mais alto que o fraco.'); }
+        else {
+          const xe = ratio(vn.filter(n => (n.played || n.hand) === 'E')), xd = ratio(vn.filter(n => (n.played || n.hand) === 'D'));
+          const p = [xe && 'na esquerda, o forte saiu ' + fx(xe) + ' vezes mais alto que o fraco', xd && 'na direita, ' + (xe ? fx(xd) + ' vezes' : 'o forte saiu ' + fx(xd) + ' vezes mais alto que o fraco')].filter(Boolean);
+          if (p.length) add('Forte contra fraco: ' + p.join('; ') + '.');
+        }
       }
     }
     box.appendChild(ul);

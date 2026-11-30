@@ -26,7 +26,7 @@ window.BBMic = (() => {
     if (!fresh.length) return;
     sentT = Math.max(...L); node.port.postMessage({clicks: fresh});
   }
-  const stats = {doubt: 0, hits: 0}; let lastSure = -1;
+  const stats = {doubt: 0, hits: 0}; let lastSure = -1, lastPeak = 0;
   function onMsg(e) {
     const d = e.data;
     if (d.type === 'lvl') { last = d; Object.values(panels).forEach(p => p.meter(d)); return; }
@@ -35,7 +35,7 @@ window.BBMic = (() => {
     if (collector) { collector(d); return; }          /* autoteste, medição do clique ou calibração de força */
     if (d.doubt && d.t - lastSure < .1) return;      /* cauda do toque anterior (mesmo som), não é toque novo */
     if (d.doubt) { stats.doubt++; BB.doubt(tFor(d.t)); return; }
-    stats.hits++; lastSure = d.t;
+    stats.hits++; lastSure = d.t; lastPeak = d.peak;
     const thr = M().accThr;
     BB.input(null, tFor(d.t), velOf(d.peak), thr ? d.peak >= thr : false, 'mic');
   }
@@ -205,7 +205,7 @@ window.BBMic = (() => {
     });
   }
 
-  return {
+  return { get lastPeak() { return lastPeak; },
     get on() { return on; }, get raw() { return raw; }, set raw(v) { raw = !!v; }, get stats() { return stats; }, get level() { return last; },
     onOnset: f => taps.push(f), start, stop, setSens, setNoteGap, measureClick, calForce, selfTest, panel, onChange: f => listeners.push(f),
     /* o alto-falante pede medição do clique antes da calibração */
