@@ -13,7 +13,9 @@ function drawLine(svg, sub, bars, o) {
   /* o.big: linha curta do celular (letras e contagem maiores, margem menor); o.beat0: tempo do compasso onde a linha começa */
   const L = o.compact ? 14 : o.big ? (o.timesig ? 58 : 32) : 86, slots = o.slots || bars, b0 = o.beat0 || 0;
   svg.classList.toggle('big', !!o.big);
-  const W = L + slots * barW + 8, H = 150, top = 52, gap = 10, y = top + 1.5 * gap;
+  /* com andamento, a pauta desce: o "♩ = N" fica numa faixa própria, acima dos acentos, com folga de pelo menos
+     20 unidades (>= 16 px na menor escala do celular, 0,8). Nas tercinas o acento fica mais alto (por causa do "3"). */
+  const band = o.tempo ? (sub === 3 ? 40 : 32) : 0, W = L + slots * barW + 8, H = 150 + band, top = 52 + band, gap = 10, y = top + 1.5 * gap;
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   const endX = L + bars * barW;
@@ -28,7 +30,7 @@ function drawLine(svg, sub, bars, o) {
     }
   }
   if (o.tempo) {
-    const dx = o.big ? -12 : 0;               /* no celular, mais à esquerda para não encostar no acento da 1ª nota */
+    const dx = 0;                             /* a faixa própria (band) já separa o andamento dos acentos */
     el('ellipse', {cx: 20 + dx, cy: 20, rx: 5.2, ry: 3.9, transform: 'rotate(-20 ' + (20 + dx) + ' 20)', class: 'n'}, svg);
     el('line', {x1: 24.7 + dx, x2: 24.7 + dx, y1: 19, y2: 4, class: 'st', 'stroke-width': 1.3}, svg);
     el('text', {x: 32 + dx, y: 25, 'font-size': 15, 'font-weight': 700}, svg).textContent = '= ' + o.tempo;
@@ -54,7 +56,7 @@ function drawLine(svg, sub, bars, o) {
         el('line', {x1: x + 5.6, x2: x + 5.6, y1: y - 1.5, y2: top - 20, class: 'st', 'stroke-width': 1.4}, g);
         const ac = o.acc ? o.acc(i) : null;
         const ay = sub === 3 ? top - 44 : top - 37;
-        if (ac) el('path', {d: 'M' + (x - 4.5) + ' ' + ay + 'L' + (x + 5.5) + ' ' + (ay + 4.5) + 'L' + (x - 4.5) + ' ' + (ay + 9), class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+        if (ac) el('path', {d: 'M' + (x - 5) + ' ' + ay + 'L' + (x + 5) + ' ' + (ay + 4.5) + 'L' + (x - 5) + ' ' + (ay + 9),   /* centrado na cabeça da nota */ class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
         const lt = el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': o.big ? 18 : ac === false ? 12 : 14, 'font-weight': ac ? 800 : ac === false && o.big ? 600 : 700}, g);
         lt.textContent = hand; if (ac) lt.setAttribute('class', 'hacc'); else if (ac === false) lt.setAttribute('class', 'htap');
         el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][((b0 + bt) * sub + s) % (4 * sub)];
