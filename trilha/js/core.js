@@ -491,18 +491,24 @@ window.BB = (() => {
   }
 
   /* boas-vindas: só no primeiro acesso; reabre pelo menu ("Como funciona o curso") */
-  function welcome() {
+  /* entrada (r): passo que o aluno abriu por link direto; aí o botão principal mantém o aluno nesse passo */
+  function welcome(r) {
     const d = $id('welcome'); if (!d || d.open) return;
     const done = () => { S.welcomed = true; save(); };
-    $id('welGo').onclick = () => { d.close(); done(); location.hash = 'postura'; };
+    const f = r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
+    $id('welGo').textContent = f ? 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f) : 'Começar pela postura';
+    $id('welPost').hidden = !f; $id('welSkip').hidden = !!(f && f.r === 'marco');
+    $id('welPost').onclick = () => { d.close(); done(); };
+    $id('welGo').onclick = () => { d.close(); done(); if (!f) location.hash = 'postura'; };
     $id('welSkip').onclick = () => { d.close(); done(); };
     d.oncancel = () => done();
     d.showModal();
   }
   function boot() {
-    show(location.hash.slice(1) || 'postura'); booted = true;
-    if (fresh && !S.welcomed) welcome();
-    const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
+    const entry = location.hash.slice(1);
+    show(entry || 'postura'); booted = true;
+    if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
+    const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
   return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
