@@ -342,3 +342,14 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
   .navbtn{padding:0 11px}
 }
 @media(max-width:359px){h1{font-size:36px}}   /* título grande um pouco menor em telas muito estreitas: nenhuma palavra sozinha na linha */
+/* ---------- modo microfone ---------- */
+.micpanel{display:grid;gap:8px}
+.micbox{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--s2)}
+.micstat{margin:0;font-size:14px;color:var(--muted)}.micstat b{color:var(--ink)}
+.micdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:middle}
+.micmeter{position:relative;height:12px;border-radius:6px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.micmeter .lvl{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--left),var(--gold));transition:width .08s linear}
+.micmeter .thr{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:50%}
+.micbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.micopts{display:grid;gap:8px;margin:6px 0 10px}
+.micerr{color:var(--ink);border-left:3px solid var(--warn);padding-left:10px}

@@ -10,6 +10,9 @@ window.BB = (() => {
   if (!S.accVel) S.accVel = 80;
   if (!S.done) S.done = {};
   if (!S.visited) S.visited = {};          /* novo (v2): passos já abertos, para o estado "em andamento" no menu */
+  /* novo (v3): modo microfone — calibração própria (latMic, ms), saída de som escolhida, sensibilidade, limiar de acento e vazamento do clique */
+  if (S.latMic === undefined) S.latMic = null;
+  if (!S.mic) S.mic = {sens: 5, out: null, accThr: null, clickLvl: null, clickDelay: null};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
   /* áudio */
@@ -36,7 +39,9 @@ window.BB = (() => {
     a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0001, t + d);
     o.connect(a); a.connect(master); o.start(t); o.stop(t + d + .02); live.push(o);
   }
-  const click = (t, acc, vol) => tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol));
+  /* cliques agendados (relógio do AudioContext): o modo microfone usa para ignorar o clique que vaza do alto-falante */
+  const clickLog = [];
+  const click = (t, acc, vol) => { clickLog.push(t); if (clickLog.length > 400) clickLog.splice(0, 200); tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol)); };
   /* caixa sintetizada: esteira (ruído), corpo (tom que cai) e ataque */
   let nb = null;
   function snare(t, hand, gain) {
@@ -54,7 +59,9 @@ window.BB = (() => {
       o.connect(e); e.connect(master); o.start(t); o.stop(t + d + .02); live.push(o);
     });
   }
-  function stopAll() { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.length = 0; }
+  function stopAll() { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.length = 0; clickLog.length = 0; }
+  /* recria o áudio do zero (iPhone: depois de ligar o microfone o Safari pode baixar o volume ou trocar a saída) */
+  function resetAudio() { stopAll(); if (ctx) { try { ctx.close(); } catch (e) {} } ctx = null; master = null; nb = null; return audio(); }
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
 
   /* rotas */
@@ -86,7 +93,14 @@ window.BB = (() => {
   /* entradas */
   /* acc: true = acento (teclas R/U, botões fortes ou MIDI acima do limite), false = toque fraco.
      F = esquerda, J = direita; R e U ficam logo acima de F e J e são as mesmas mãos, fortes */
-  function hit(hand, t, vel, acc) { audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false; call(route, 'hit', hand, t, vel || 0, acc); }
+  /* src: 'mic' quando o toque vem do microfone (aí o app não toca o som da caixa por cima, senão o microfone ouviria) */
+  let hitSrc = null;
+  function hit(hand, t, vel, acc, src) {
+    audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false;
+    hitSrc = src || null; try { call(route, 'hit', hand, t, vel || 0, acc); } finally { hitSrc = null; }
+  }
+  /* microfone em dúvida (toque fraco demais ou ruído perto de uma nota): "não ouvi", não é erro de tempo */
+  const doubt = t => call(route, 'doubt', t);
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const dw = document.getElementById('drawer'); if (dw && !dw.hidden) return;
@@ -465,6 +479,13 @@ window.BB = (() => {
   /* ---------- calibração: aviso âmbar antes; depois, só "Calibrado: X ms · Calibrar de novo" ---------- */
   function calBox(el, recal) {
     el.innerHTML = '';
+    if (window.BBMic && BBMic.on) {             /* modo microfone: calibração própria (S.latMic) */
+      if (S.latMic === null) { el.className = 'calib warn'; el.textContent = 'Microfone ligado: calibre o atraso do microfone antes de começar. Toque no pad junto com cada clique (uns 15 segundos).'; return; }
+      el.className = 'calib quiet';
+      const t = document.createElement('span'); t.textContent = 'Microfone calibrado: ' + S.latMic + ' ms';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Calibrar de novo';
+      b.addEventListener('click', recal); el.append(t, ' · ', b); return;
+    }
     if (S.lat === null) {
       el.className = 'calib warn';
       el.textContent = 'Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som. Leva uns 15 segundos.';
@@ -540,5 +561,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, input: hit, get routeHandlers() { return handlers; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

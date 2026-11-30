@@ -7,6 +7,7 @@ const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
 const G = () => BB.S.game;
 let mode = 'idle', run = null, calib = null, fx = [], flash = [0, 0];
 const lat = () => (BB.S.lat || 0) / 1000;
+const needCalib = () => (window.BBMic && BBMic.on ? BB.S.latMic === null : BB.S.lat === null);
 
 function startRun(isProva) {
   if (mode !== 'idle') return;
@@ -18,7 +19,9 @@ function startRun(isProva) {
   const notes = [];
   for (let i = 0; i < 128; i++) notes.push({t: t0 + i * six, hand: i % 2 === 0 ? 'D' : 'E', res: null, err: 0});
   for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
-  const base = $('g-base').checked;
+  const mic = !!(window.BBMic && BBMic.on);
+  if (mic) BBMic.setNoteGap(beat / 4);
+  const base = $('g-base').checked && !(mic && BB.S.mic.out === 'alto');   /* alto-falante: o acompanhamento vazaria no microfone */
   for (let b = 0; b < 32; b++) {
     const t = t0 + b * beat, bar = Math.floor(b / 4), inBar = b % 4;
     if (mute && t >= mute[0] - 1e-6 && t < mute[1] - 1e-6) continue;
@@ -26,27 +29,36 @@ function startRun(isProva) {
     if (base) { const ch = CH[bar % 2]; if (inBar % 2 === 0) BB.tone(ch[0], t, .28, 'triangle', .38); else ch[1].forEach(f => BB.tone(f, t, .14, 'triangle', .07)); }
   }
   BB.click(t0 + 32 * beat, true); if (base) BB.tone(98, t0 + 32 * beat, .6, 'triangle', .38);
-  run = {bpm, isProva, beat, t0, tEnd: t0 + 32 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
+  run = {mic, micForce: !!BB.S.mic.accThr, bpm, isProva, beat, t0, tEnd: t0 + 32 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
   mode = 'run'; fx = []; BB.hideResult(stage);
   $('g-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a 100 BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + (BB.touch ? ' Para cancelar, toque em Parar.' : ' Esc cancela.') + '</p>';
   ui(); BB.showStage(stage);
 }
-function startCalib() {
+function startCalib(skipClick) {
   if (mode !== 'idle') return;
+  if (!skipClick && window.BBMic && BBMic.needsClickMeasure()) {
+    mode = 'calib-click'; ui();
+    $('g-cal').className = 'calib'; $('g-cal').textContent = 'Não toque agora: estou medindo o som do clique no alto-falante (2 compassos).';
+    BBMic.measureClick().then(() => { if (mode === 'calib-click') { mode = 'idle'; startCalib(true); } });
+    return;
+  }
+  if (window.BBMic) BBMic.raw = BBMic.on;        /* calibrando o microfone: toques sem desconto de atraso */
   const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
   for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
   calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; BB.hideResult(stage); $('g-cal').textContent = BB.touch ? 'Toque junto com cada clique: no círculo ou nos pads (ou na bateria MIDI).' : 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('g-cal').className = 'calib'; ui(); BB.showStage(stage);
+  mode = 'calib'; BB.hideResult(stage); $('g-cal').textContent = window.BBMic && BBMic.on ? 'Toque no pad junto com cada clique (o microfone está ouvindo).' : BB.touch ? 'Toque junto com cada clique: no círculo ou nos pads (ou na bateria MIDI).' : 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('g-cal').className = 'calib'; ui(); BB.showStage(stage);
 }
 function finishCalib() {
   const c = calib, offs = [];
-  c.taps.forEach(t => { let b = null; c.clicks.forEach((k, i) => { if (i >= 4 && (b === null || Math.abs(t - k) < Math.abs(b))) b = t - k; }); if (b !== null && Math.abs(b) < .25) offs.push(b * 1000); });
+  c.taps.forEach(t => { let b = null; c.clicks.forEach((k, i) => { if (i >= 4 && (b === null || Math.abs(t - k) < Math.abs(b))) b = t - k; }); if (b !== null && Math.abs(b) < (window.BBMic && BBMic.on ? .45 : .25)) offs.push(b * 1000); });
   mode = 'idle'; calib = null;
+  const micCal = !!(window.BBMic && BBMic.on); if (window.BBMic) BBMic.raw = false;
   if (offs.length < 8) { $('g-cal').textContent = 'Poucos toques para medir. Tente de novo: toque junto com cada clique.'; $('g-cal').className = 'calib warn'; }
   else {
     offs.sort((a, b) => a - b);
-    BB.S.lat = Math.round(Math.max(-50, Math.min(250, offs[Math.floor(offs.length / 2)])));
-    BB.S.calSpread = Math.round(offs[Math.floor(offs.length * .8)] - offs[Math.floor(offs.length * .2)]);
+    if (micCal) BB.S.latMic = Math.round(Math.max(-50, Math.min(450, offs[Math.floor(offs.length / 2)])));   /* microfone: calibração separada */
+    else BB.S.lat = Math.round(Math.max(-50, Math.min(250, offs[Math.floor(offs.length / 2)])));
+    if (!micCal) BB.S.calSpread = Math.round(offs[Math.floor(offs.length * .8)] - offs[Math.floor(offs.length * .2)]);
     BB.save(); showCal();
   }
   ui();
@@ -76,6 +88,13 @@ function onHit(hand, tRaw, vel) {
   run.score += (best.res === 'perfeito' ? 100 : 50) * Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
   pop(best.res === 'perfeito' ? 'Perfeito' : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee');
 }
+/* microfone em dúvida perto de uma nota: se ela não for acertada, conta como "não ouvi" (não é erro de tempo) */
+function onDoubt(tRaw) {
+  if (mode !== 'run' || !run) return;
+  const t = tRaw - lat(); let best = null;
+  for (const n of run.notes) { if (!n.res && Math.abs(t - n.t) <= .12 && (!best || Math.abs(t - n.t) < Math.abs(t - best.t))) best = n; if (n.t > t + .12) break; }
+  if (best) best.doubt = true;
+}
 /* no máximo um aviso por mão: o novo substitui o anterior daquela mão na hora (nunca se sobrepõem) */
 function pop(txt, hand, color, sub) { fx = fx.filter(f => f.hand !== hand); fx.push({txt, hand, color, sub, at: performance.now()}); }
 /* nota que passou sem toque: "Faltou" parado e legível; faltas seguidas da mesma mão só renovam o tempo dele (não piscam) */
@@ -88,7 +107,8 @@ function popMiss(hand) {
 function finishRun() {
   const r = run, N = r.notes.length, g = G();
   const good = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom');
-  const prec = good.length / N;   /* no tempo = Perfeito ou Bom (critério único, BB.TIMING) */
+  const naoOuvi = r.notes.filter(n => n.res === 'naoouvi').length;   /* microfone em dúvida: fora da conta, não é erro de tempo */
+  const prec = good.length / Math.max(1, N - naoOuvi);   /* no tempo = Perfeito ou Bom (critério único, BB.TIMING) */
   const errs = good.map(n => n.err), mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 0;
   const sd = errs.length > 1 ? Math.sqrt(errs.reduce((a, b) => a + (b - mean) ** 2, 0) / (errs.length - 1)) : 0;
   const troca = r.notes.filter(n => n.res === 'troca').length, miss = r.notes.filter(n => n.res === 'falta').length + r.extra;
@@ -109,11 +129,12 @@ function finishRun() {
   if (r.mute) checks.push(['Andamento sem clique', drift === 99 ? '—' : (Math.abs(drift) < .05 ? '' : drift > 0 ? '+' : '−') + Math.abs(drift).toFixed(1).replace('.', ',') + ' BPM', '≤ ±' + c.drift + ' BPM', drift !== 99 && Math.abs(drift) <= c.drift, false, 'drift', drift === 99]);
   let bal = null;
   const vD = good.filter(n => n.vel && n.hand === 'D').map(n => n.vel), vE = good.filter(n => n.vel && n.hand === 'E').map(n => n.vel);
-  if (vD.length >= 8 && vE.length >= 8) {
+  if (!r.mic && vD.length >= 8 && vE.length >= 8) {   /* microfone: a mão não é conhecida */
     const mD = vD.reduce((a, b) => a + b, 0) / vD.length, mE = vE.reduce((a, b) => a + b, 0) / vE.length;
     bal = {mD, mE, diff: Math.abs(mD - mE) / Math.max(mD, mE)};
     checks.push(['Força direita × esquerda' + (r.isProva ? '' : ' (aviso)'), Math.round(mD) + ' × ' + Math.round(mE) + ' (' + Math.round(bal.diff * 100) + '%)', '≤ 10%', bal.diff <= .1, !r.isProva, 'bal']);
   }
+  if (r.mic) checks.push(['Toques que não ouvi (microfone)', String(naoOuvi), '≤ ' + Math.floor(N * .15), naoOuvi <= N * .15, false, 'mic']);
   const ok = checks.every(x => x[3] || x[4]);
   const stars = prec >= .95 ? 3 : prec >= .85 ? 2 : prec >= .7 ? 1 : 0;
   let head, next;
@@ -134,7 +155,7 @@ function finishRun() {
   /* tendência média: todos os toques que acharam uma nota (no tempo ou fora); negativo = adiantando */
   const hitsAll = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom' || n.res === 'fora'), trend = hitsAll.length ? hitsAll.reduce((a, n) => a + n.err, 0) / hitsAll.length : 0;
   const FAIL = {nt: 'mais notas no tempo (a meta é ' + Math.round(c.prec * 100) + '%)', sd: 'regularidade: os toques ainda variam muito de um para o outro', miss: 'menos faltas e toques a mais',
-    drift: 'segurar o andamento sem o clique (você ' + (drift > 0 ? 'acelerou' : 'desacelerou') + ')', bal: 'equilibrar a força das duas mãos', dyn: 'acertar forte e fraco', even: 'a 2ª nota do par sair tão forte quanto a 1ª'};
+    drift: 'segurar o andamento sem o clique (você ' + (drift > 0 ? 'acelerou' : 'desacelerou') + ')', bal: 'equilibrar a força das duas mãos', mic: 'que eu ouça os seus toques: aumente a sensibilidade do microfone ou aproxime o aparelho do pad', dyn: 'acertar forte e fraco', even: 'a 2ª nota do par sair tão forte quanto a 1ª'};
   const failed = checks.filter(x => !x[3] && !x[4]).map(x => ({k: x[5], txt: FAIL[x[5]]}));
   const okTip = trend < -12 ? 'Aprovado! Só cuidado para não adiantar: espere o clique.' : trend > 12 ? 'Aprovado! Só cuidado para não atrasar: antecipe a subida da baqueta.' : 'Tempo firme. Continue assim.';
   const tip = BB.advice({ok, prec, mean: trend, troca, fora, miss, touched, dynBad: 0, dynWhere: '', failed, okTip});
@@ -144,18 +165,20 @@ function finishRun() {
   const tb = document.createElement('table');
   checks.forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; const v = tr.insertCell(); v.textContent = x[1]; v.className = x[6] ? '' : x[3] ? 'y' : (x[4] ? '' : 'n'); tr.insertCell().textContent = x[2]; });
   const nP = r.notes.filter(n => n.res === 'perfeito').length, nB = r.notes.filter(n => n.res === 'bom').length;
-  [['Perfeito · Bom · Fora do tempo', nP + ' · ' + nB + ' · ' + fora], ['Tendência média', hitsAll.length ? (Math.abs(trend) < 6 ? (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (no centro)' : (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (' + (trend > 0 ? 'atrasando' : 'adiantando') + ')') : '—'], ['Mãos trocadas', String(troca)], ['Maior sequência', String(r.best)]].forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
+  [['Perfeito · Bom · Fora do tempo', nP + ' · ' + nB + ' · ' + fora], ['Tendência média', hitsAll.length ? (Math.abs(trend) < 6 ? (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (no centro)' : (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (' + (trend > 0 ? 'atrasando' : 'adiantando') + ')') : '—'], ['Mãos trocadas', r.mic ? 'mão não avaliada no modo microfone' : String(troca)], ['Maior sequência', String(r.best)]].forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
   res.appendChild(tb);
   const p1 = document.createElement('p'); p1.className = 'note'; p1.style.cssText = 'color:var(--ink);margin-top:10px'; p1.textContent = tip; res.appendChild(p1);
   const p2 = document.createElement('p'); p2.className = 'note'; p2.textContent = next; res.appendChild(p2);
+  if (r.mic) { const pm = document.createElement('p'); pm.className = 'note'; pm.textContent = 'Modo microfone: a mão não é avaliada (o microfone não sabe qual mão tocou), então não há "mão trocada".' + (naoOuvi ? ' ' + naoOuvi + ' toque(s) eu não ouvi com certeza e ficaram fora da conta.' : ''); res.appendChild(pm); }
   const p3 = document.createElement('p'); p3.className = 'note'; p3.textContent = 'Critério de tempo: Perfeito até ' + BB.TIMING.perfeito + ' ms e Bom até ' + BB.TIMING.bom + ' ms de diferença; acima disso, Fora do tempo.'; res.appendChild(p3);
   const isProva = r.isProva;
   BB.resultCard(stage, {ok, head, stars, score: r.score, tip, next, retry: () => startRun(isProva), details: res});
+  BB.lastRun = r;                       /* última passada (gráfico de detalhes e testes) */
   mode = 'idle'; run = null; ui();
 }
 function abort() {
   if (mode === 'idle') return;
-  BB.stopAll(); mode = 'idle'; run = null; calib = null;
+  BB.stopAll(); mode = 'idle'; run = null; calib = null; if (window.BBMic) BBMic.raw = false;
   $('g-res').innerHTML = '<p class="note">Passada cancelada.</p>'; ui();
 }
 
@@ -181,7 +204,7 @@ function ui() {
   /* prova: desativada até liberar; quando libera, vira o botão principal */
   const pb = $('g-prova');
   pb.disabled = busy || !provaOpen;
-  const needCal = BB.S.lat === null;
+  const needCal = needCalib();
   pb.className = 'btn' + (provaOpen ? ' cta' + (needCal ? '' : ' main') : '');
   $('g-calb').className = 'btn' + (needCal ? ' cta main' : '');
   pb.innerHTML = ''; pb.append('Fazer a prova a 100 BPM');
@@ -236,7 +259,7 @@ function draw() {
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
     const cardOpen = stage.querySelector('.gres:not([hidden])');   /* com o cartão de resultado aberto, nada de texto por trás */
-    if (!cardOpen) g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
+    if (!cardOpen) g.fillText(needCalib() ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
   }
   /* faixa de topo: as notas passam por baixo dela e os rótulos nunca ficam cobertos */
   g.fillStyle = 'rgba(13,11,12,.94)'; g.fillRect(0, 0, W, TOP);
@@ -274,7 +297,7 @@ function loop() {
   if (BB.route === 'game') {
     if (mode === 'run' && run) {
       const h = BB.now(), t = h - lat();
-      for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { n.res = 'falta'; run.combo = 0; popMiss(n.hand); } }
+      for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { if (n.doubt) { n.res = 'naoouvi'; pop('Não ouvi', n.hand, '#b8aeae'); } else { n.res = 'falta'; run.combo = 0; popMiss(n.hand); } } }
       if (h > run.tEnd + .35 + lat()) finishRun();
     } else if (mode === 'calib' && BB.ctx && BB.ctx.currentTime > calib.end) finishCalib();
     draw();
@@ -315,8 +338,10 @@ BB.init('game', () => {
   $('g-learn').addEventListener('click', () => { BB.S.midiMap = {}; BB.midi.learn = 'E'; $('g-midiInfo').textContent = 'Bata na peça da mão ESQUERDA.'; });
   BB.midi.listeners.push(midiPanel); midiPanel({});
   BB.bindPads($('g-pL'), $('g-pR'));
+  /* modo microfone (opcional) */
+  BBMic.panel({route: 'game', prefix: 'g', dyn: false, pattern: () => ({bpm: 70, sub: 4}), refresh: () => { showCal(); ui(); }});
   showCal(); ui();
   requestAnimationFrame(loop);
 });
-BB.on('game', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); }, enter: () => { if (cv) { showCal(); ui(); } }});
+BB.on('game', {hit: onHit, doubt: onDoubt, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); if (window.BBMic) BBMic.stop(); }, enter: () => { if (cv) { showCal(); ui(); } }});
 })();
