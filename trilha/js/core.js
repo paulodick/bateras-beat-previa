@@ -15,6 +15,13 @@ window.BB = (() => {
   if (!S.mic) S.mic = {sens: 5, out: null, accThr: null, clickLvl: null, clickDelay: null};
   /* novo (v4): Treino livre — escolhas e recordes por padrão (fora do progresso do curso) */
   if (!S.treino) S.treino = {pat: 'simples', bpm: 80, dur: 60, rec: {}, hist: []};
+  /* novo (v5): "Seu equipamento" — como o aluno toca (tela, teclado, mic, midi), se está de fone e se o assistente já foi feito.
+     Quem já usava o app: entrada deduzida do aparelho; com calibração salva, o assistente não reaparece sozinho. */
+  if (!S.equip) {
+    const tch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    S.equip = fresh || !S.welcomed ? {input: null, out: null, setup: null, pracShown: false}
+      : {input: tch ? 'tela' : 'teclado', out: S.mic && S.mic.out || null, setup: S.lat !== null ? 'done' : 'later', pracShown: false};
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
   /* áudio */
@@ -98,16 +105,18 @@ window.BB = (() => {
   /* acc: true = acento (teclas R/U, botões fortes ou MIDI acima do limite), false = toque fraco.
      F = esquerda, J = direita; R e U ficam logo acima de F e J e são as mesmas mãos, fortes */
   /* src: 'mic' quando o toque vem do microfone (aí o app não toca o som da caixa por cima, senão o microfone ouviria) */
-  let hitSrc = null;
+  let hitSrc = null, capture = null;   /* capture: a calibração do assistente recebe os toques de qualquer entrada */
   function hit(hand, t, vel, acc, src) {
     audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false;
+    if (capture) { capture(hand, t, vel || 0, acc, src || null); return; }
     hitSrc = src || null; try { call(route, 'hit', hand, t, vel || 0, acc); } finally { hitSrc = null; }
   }
   /* microfone em dúvida (toque fraco demais ou ruído perto de uma nota): "não ouvi", não é erro de tempo */
-  const doubt = t => call(route, 'doubt', t);
+  const doubt = t => { if (!capture) call(route, 'doubt', t); };
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const dw = document.getElementById('drawer'); if (dw && !dw.hidden) return;
+    if (capture) { const k = e.key.toLowerCase(); if (k === 'f' || k === 'j' || k === 'r' || k === 'u') { e.preventDefault(); hit(k === 'f' || k === 'r' ? 'E' : 'D', evTime(e), 0, k === 'r' || k === 'u'); } return; }
     if (document.querySelector('dialog[open]')) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -120,6 +129,17 @@ window.BB = (() => {
     [[left, 'E', false], [right, 'D', false], [accL, 'E', true], [accR, 'D', true]].forEach(([b, h, a]) => b && b.addEventListener('pointerdown', e => {
       e.preventDefault(); audio(); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 110); hit(h, evTime(e), 0, a);
     }));
+  }
+
+  /* calibração: mediana da diferença entre cada toque e o clique mais perto (os 4 primeiros cliques são de preparação) */
+  function calSolve(clicks, taps, mic) {
+    const offs = [];
+    taps.forEach(t => { let b = null; clicks.forEach((k, i) => { if (i >= 4 && (b === null || Math.abs(t - k) < Math.abs(b))) b = t - k; }); if (b !== null && Math.abs(b) < (mic ? .45 : .25)) offs.push(b * 1000); });
+    if (offs.length < 8) return {ok: false, n: offs.length};
+    offs.sort((a, b) => a - b);
+    const lat = Math.round(Math.max(-50, Math.min(mic ? 450 : 250, offs[Math.floor(offs.length / 2)])));
+    if (mic) S.latMic = lat; else { S.lat = lat; S.calSpread = Math.round(offs[Math.floor(offs.length * .8)] - offs[Math.floor(offs.length * .2)]); }
+    save(); return {ok: true, lat, n: offs.length};
   }
 
   /* MIDI */
@@ -256,19 +276,11 @@ window.BB = (() => {
     if ($id('progBar')) $id('progBar').style.width = pct + '%';
     if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + stepName(f); }
     if ($id('drawer') && !$id('drawer').hidden) buildDrawer();
-    const c = $id('chipLat');
-    if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
-    const ci = $id('calIcon');
-    if (ci) { ci.classList.toggle('ok', S.lat !== null); ci.setAttribute('aria-label', 'Calibração do atraso: ' + (S.lat === null ? 'não calibrado' : 'calibrado, ' + S.lat + ' milissegundos') + '. Abrir a calibração'); ci.title = S.lat === null ? 'Não calibrado: toque para calibrar' : 'Calibrado (' + S.lat + ' ms): toque para calibrar de novo'; }
-    const m = $id('chipMidi');
-    if (m) { m.textContent = midi.names.length ? 'MIDI: ' + midi.names[0] : 'Conectar MIDI'; m.classList.toggle('on', midi.names.length > 0); }
+    const eq = $id('eqChip');
+    if (eq && window.BBEquip) { const st = BBEquip.status(); eq.querySelector('.eqt').textContent = st.txt; eq.classList.toggle('ok', st.ok); eq.setAttribute('aria-label', 'Seu equipamento: ' + st.txt + '. Abrir o assistente'); eq.title = st.txt + ' · trocar ou calibrar'; }
   }
   document.addEventListener('DOMContentLoaded', () => {
-    const m = $id('chipMidi');
-    if (m) m.addEventListener('click', async () => { const msg = await connectMidi(); if (msg) m.title = msg; m.textContent = msg ? 'MIDI indisponível' : m.textContent; refreshTop(); });
-    const c = $id('chipLat');
-    if (c) c.addEventListener('click', openCalib);
-    if ($id('calIcon')) $id('calIcon').addEventListener('click', openCalib);
+    if ($id('eqChip')) $id('eqChip').addEventListener('click', () => window.BBEquip && BBEquip.open(1));
     if ($id('navOpen')) {
       $id('navOpen').addEventListener('click', openDrawer);
       $id('navClose').addEventListener('click', closeDrawer);
@@ -549,19 +561,12 @@ window.BB = (() => {
     m.hidden = !!done;
   }
 
-  /* abre a calibração: na Prática atual ou, fora delas, na Prática 1 */
-  const PRACT = {game: 'g', game2: 'h', game3: 'i', marco: 'm', game4: 'q', game5: 'u', game6: 'w', treino: 'f'};
-  function openCalib() {
-    const r = PRACT[route] ? route : 'game';
-    if (r !== route) { history.pushState(null, '', '#' + r); show(r); }
-    const b = $id(PRACT[r] + '-calb'); if (b && !b.disabled) b.click();
-  }
-
   /* boas-vindas: só no primeiro acesso; reabre pelo menu ("Como funciona o curso") */
   /* entrada (r): passo que o aluno abriu por link direto; aí o botão principal mantém o aluno nesse passo */
   function welcome(r) {
     const d = $id('welcome'); if (!d || d.open) return;
-    const done = () => { S.welcomed = true; save(); };
+    /* depois das boas-vindas vem o assistente "Seu equipamento" (só se ainda não foi feito nem adiado) */
+    const done = () => { const first = !S.welcomed; S.welcomed = true; save(); if (first && S.equip.setup === null && window.BBEquip) setTimeout(() => BBEquip.open(1, {first: true}), 60); };
     /* Treino livre fica fora dos 14 passos, mas o link direto vale do mesmo jeito */
     const f = r === 'treino' ? {r: 'treino', k: 'Treino'} : r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
     $id('welGo').textContent = !f ? 'Começar pela postura' : f.r === 'treino' ? 'Continuar para o Treino livre' : 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f);
@@ -578,5 +583,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
-  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

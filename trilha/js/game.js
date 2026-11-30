@@ -5,7 +5,7 @@ const STEPS = [50, 60, 70, 80, 90, 100];
 const CRIT = {treino: {prec: .85, sd: 25, miss: 4, drift: 5}, prova: {prec: .90, sd: 18, miss: 2, drift: 3}};
 const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
 const G = () => BB.S.game;
-let mode = 'idle', run = null, calib = null, fx = [], flash = [0, 0];
+let mode = 'idle', run = null, fx = [], flash = [0, 0];
 const lat = () => (BB.S.lat || 0) / 1000;
 const needCalib = () => (window.BBMic && BBMic.on ? BB.S.latMic === null : BB.S.lat === null);
 
@@ -34,35 +34,8 @@ function startRun(isProva) {
   $('g-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a 100 BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + (BB.touch ? ' Para cancelar, toque em Parar.' : ' Esc cancela.') + '</p>';
   ui(); BB.showStage(stage);
 }
-function startCalib(skipClick) {
-  if (mode !== 'idle') return;
-  if (!skipClick && window.BBMic && BBMic.needsClickMeasure()) {
-    mode = 'calib-click'; ui();
-    $('g-cal').className = 'calib'; $('g-cal').textContent = 'Não toque agora: estou medindo o som do clique no alto-falante (2 compassos).';
-    BBMic.measureClick().then(() => { if (mode === 'calib-click') { mode = 'idle'; startCalib(true); } });
-    return;
-  }
-  if (window.BBMic) BBMic.raw = BBMic.on;        /* calibrando o microfone: toques sem desconto de atraso */
-  const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
-  for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
-  calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; BB.hideResult(stage); $('g-cal').textContent = window.BBMic && BBMic.on ? 'Toque no pad junto com cada clique (o microfone está ouvindo).' : BB.touch ? 'Toque junto com cada clique: no círculo ou nos pads (ou na bateria MIDI).' : 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('g-cal').className = 'calib'; ui(); BB.showStage(stage);
-}
-function finishCalib() {
-  const c = calib, offs = [];
-  c.taps.forEach(t => { let b = null; c.clicks.forEach((k, i) => { if (i >= 4 && (b === null || Math.abs(t - k) < Math.abs(b))) b = t - k; }); if (b !== null && Math.abs(b) < (window.BBMic && BBMic.on ? .45 : .25)) offs.push(b * 1000); });
-  mode = 'idle'; calib = null;
-  const micCal = !!(window.BBMic && BBMic.on); if (window.BBMic) BBMic.raw = false;
-  if (offs.length < 8) { $('g-cal').textContent = 'Poucos toques para medir. Tente de novo: toque junto com cada clique.'; $('g-cal').className = 'calib warn'; }
-  else {
-    offs.sort((a, b) => a - b);
-    if (micCal) BB.S.latMic = Math.round(Math.max(-50, Math.min(450, offs[Math.floor(offs.length / 2)])));   /* microfone: calibração separada */
-    else BB.S.lat = Math.round(Math.max(-50, Math.min(250, offs[Math.floor(offs.length / 2)])));
-    if (!micCal) BB.S.calSpread = Math.round(offs[Math.floor(offs.length * .8)] - offs[Math.floor(offs.length * .2)]);
-    BB.save(); showCal();
-  }
-  ui();
-}
+/* calibração: no assistente "Seu equipamento" (passo 3), igual para todas as Práticas */
+function startCalib() { if (mode === 'idle') BBEquip.open(3); }
 function showCal() {
   const S = BB.S;
   BB.calBox($('g-cal'), () => startCalib());
@@ -72,7 +45,6 @@ function showCal() {
 
 function onHit(hand, tRaw, vel) {
   if (hand === 'E') flash[0] = performance.now(); else if (hand === 'D') flash[1] = performance.now();
-  if (mode === 'calib') { if (!hand) flash[0] = flash[1] = performance.now(); calib.taps.push(tRaw); return; }
   if (mode !== 'run') return;
   const t = tRaw - lat();
   let best = null, bd = 1;
@@ -179,7 +151,7 @@ function finishRun() {
 }
 function abort() {
   if (mode === 'idle') return;
-  BB.stopAll(); mode = 'idle'; run = null; calib = null; if (window.BBMic) BBMic.raw = false;
+  BB.stopAll(); mode = 'idle'; run = null; if (window.BBMic) BBMic.raw = false;
   $('g-res').innerHTML = '<p class="note">Passada cancelada.</p>'; ui();
 }
 
@@ -251,12 +223,6 @@ function draw() {
       g.fillStyle = '#f5f1ee'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
       g.fillStyle = '#f5f1ee'; g.font = '500 15px Inter, sans-serif'; g.fillText('mantenha o tempo sozinho', cx, H * .36 + 26);
     }
-  } else if (mode === 'calib') {
-    g.fillStyle = '#f5f1ee'; g.font = '400 42px "Bebas Neue", sans-serif'; g.fillText('CALIBRAÇÃO', cx, H * .3);
-    BB.fitText(g, 'use F ou J, o pad MIDI ou toque no círculo', W - 24, 15, '500 #px Inter, sans-serif');
-    g.fillText('Toque junto com cada clique —', cx, H * .3 + 28); g.fillText(BB.touch ? 'toque no círculo ou nos pads' : 'use F ou J, o pad MIDI ou toque no círculo', cx, H * .3 + 48); g.fillText(calib.taps.length + ' de 16 toques', cx, H * .3 + 72);
-    const hv = BB.now() + (BB.S.vis || 0) / 1000; let near = 9; calib.clicks.forEach(k => { const d = hv - k; if (d >= 0 && d < near) near = d; });
-    const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(245,241,238,' + (.15 + .85 * a) + ')'; g.fill();
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
     const cardOpen = stage.querySelector('.gres:not([hidden])');   /* com o cartão de resultado aberto, nada de texto por trás */
@@ -300,7 +266,7 @@ function loop() {
       const h = BB.now(), t = h - lat();
       for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { if (n.doubt) { n.res = 'naoouvi'; pop('Não ouvi', n.hand, '#b8aeae'); } else { n.res = 'falta'; run.combo = 0; popMiss(n.hand); } } }
       if (h > run.tEnd + .35 + lat()) finishRun();
-    } else if (mode === 'calib' && BB.ctx && BB.ctx.currentTime > calib.end) finishCalib();
+    }
     draw();
   }
   requestAnimationFrame(loop);
@@ -319,8 +285,6 @@ function midiPanel(info) {
 
 BB.init('game', () => {
   cv = $('g-cv'); g2 = cv.getContext('2d'); stage = $('g-stage');
-  /* durante a calibração, tocar no círculo (em qualquer ponto da pista) conta como toque */
-  cv.addEventListener('pointerdown', e => { if (mode !== 'calib') return; e.preventDefault(); onHit(null, BB.evTime(e)); });
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
   $('g-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') abort(); else startRun(false); });   /* durante a passada, o botão é "Parar" */
   $('g-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
@@ -341,6 +305,7 @@ BB.init('game', () => {
   BB.bindPads($('g-pL'), $('g-pR'));
   /* modo microfone (opcional) */
   BBMic.panel({route: 'game', prefix: 'g', dyn: false, pattern: () => ({bpm: 70, sub: 4}), refresh: () => { showCal(); ui(); }});
+  BBEquip.onChange(() => { if (BB.route === 'game' && mode === 'idle') { showCal(); ui(); } });   /* calibrou ou trocou o equipamento no assistente */
   showCal(); ui();
   requestAnimationFrame(loop);
 });

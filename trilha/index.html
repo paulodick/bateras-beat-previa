@@ -27,11 +27,7 @@
     <a class="arrow" id="navPrev" href="#" aria-label="Passo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <span class="count" id="navCount" aria-label="Passo atual"></span>
     <a class="arrow" id="navNext" href="#" aria-label="Próximo passo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <button type="button" class="calicon" id="calIcon" aria-label="Calibração do atraso: não calibrado. Abrir a calibração"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i></i></button>
-  </div>
-  <div class="chips">
-    <button type="button" class="chip" id="chipLat" title="Calibração do atraso, no passo 3">Sem calibração</button>
-    <button type="button" class="chip" id="chipMidi" title="Conectar uma bateria eletrônica por USB (Chrome)">Conectar MIDI</button>
+    <button type="button" class="eqchip" id="eqChip" aria-label="Seu equipamento"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="8" ry="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 15v2.5c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V15M8 4l4 8M16 4l-4 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i></i><span class="eqt"></span></button>
   </div>
 </div><div class="prog" aria-hidden="true"><i id="progBar"></i></div></header>
 <div class="scrim" id="scrim" hidden></div>
@@ -969,6 +965,7 @@
 </main>
 <script src="js/core.js"></script>
 <script src="js/mic.js"></script>
+<script src="js/equip.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/corpo.js"></script>
 <script src="js/postura.js"></script>

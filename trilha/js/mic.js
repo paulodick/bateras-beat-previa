@@ -187,6 +187,7 @@ window.BBMic = (() => {
   }
   /* aviso de privacidade + "Você está de fone?" antes de pedir a permissão */
   function ask() {
+    if (window.BBEquip && BBEquip.out) return Promise.resolve(BBEquip.out);   /* já respondido no assistente "Seu equipamento" */
     return new Promise(res => {
       let d = document.getElementById('micAsk');
       if (!d) {

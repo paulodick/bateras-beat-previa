@@ -1,0 +1,222 @@
+/* Assistente "Seu equipamento": configurar uma vez como o aluno toca, se está de fone, e calibrar.
+   Reaproveita o que já existe: BB.connectMidi e o MIDI do núcleo, BBMic (microfone, medição do clique) e BB.calSolve (conta da calibração).
+   Passo 1: como você vai tocar · Passo 2: você está de fone? · Passo 3: calibração (16 cliques). */
+window.BBEquip = (() => {
+  const E = () => BB.S.equip, $ = id => document.getElementById(id);
+  const NAMES = {tela: 'Tela', teclado: 'Teclado', mic: 'Pad + microfone', midi: 'Bateria eletrônica'};
+  const fine = window.matchMedia('(any-pointer: fine)').matches;
+  const CAN = {
+    tela: BB.touch,
+    teclado: !BB.touch || fine,
+    mic: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode),
+    midi: !!navigator.requestMIDIAccess
+  };
+  const OPTS = [
+    ['tela', 'Na tela (toque)', 'Você toca nos pads que aparecem embaixo da pista.'],
+    ['teclado', 'No teclado do computador', 'F e J para as mãos esquerda e direita; R e U para os acentos.'],
+    ['mic', 'Pad de estudo com microfone', 'Você toca com as baquetas e o app escuta. O som é analisado só no seu aparelho: nada é gravado nem enviado.'],
+    ['midi', 'Bateria eletrônica (MIDI)', 'Ligada por cabo USB ao computador.']
+  ];
+  const calibrated = () => (E().input === 'mic' ? BB.S.latMic !== null : BB.S.lat !== null);
+  const listeners = [];
+  const changed = () => { BB.refreshTop(); listeners.forEach(f => f()); };
+
+  /* etiqueta do cabeçalho */
+  function status() {
+    const e = E();
+    if (!e.input) return {txt: 'Configurar equipamento', ok: false};
+    if (e.input === 'midi' && !BB.midi.names.length && midiTried) return {txt: NAMES.midi + ' · não conectada', ok: false};
+    return {txt: NAMES[e.input] + ' · ' + (calibrated() ? 'calibrado' : 'falta calibrar'), ok: calibrated()};
+  }
+
+  /* MIDI: com a entrada "bateria eletrônica", tenta conectar sozinho ao abrir o app (o Chrome lembra a permissão) */
+  let midiTried = false;
+  async function midiConnect() { const msg = await BB.connectMidi(); midiTried = true; changed(); return msg; }
+
+  /* ---------- diálogo ---------- */
+  let dlg = null, step = 1, opts = {}, calRun = null;
+  function build() {
+    dlg = document.createElement('dialog'); dlg.className = 'dlg equip'; dlg.id = 'equip'; dlg.setAttribute('aria-labelledby', 'eqT');
+    dlg.innerHTML = '<p class="kicker" id="eqK"></p><h2 id="eqT"></h2><div id="eqBody"></div><div class="row" id="eqRow"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('cancel', e => { e.preventDefault(); if (!calRun) later(); });
+  }
+  const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.addEventListener('click', fn); return b; };
+  function later() {   /* "Fazer depois": volta a aparecer uma vez, ao abrir a primeira Prática */
+    const e = E(); if (e.setup !== 'done') e.setup = 'later';
+    BB.save(); close();
+  }
+  function close() { stopCal(); if (dlg.open) dlg.close(); changed(); if (opts.after) { const f = opts.after; opts.after = null; f(); } }
+
+  function render() {
+    const body = $('eqBody'), row = $('eqRow'), e = E();
+    body.innerHTML = ''; row.innerHTML = '';
+    $('eqK').textContent = 'Seu equipamento · passo ' + step + ' de 3';
+    if (step === 1) {
+      $('eqT').textContent = 'Como você vai tocar?';
+      const list = document.createElement('div'); list.className = 'eqopts'; list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-labelledby', 'eqT');
+      OPTS.filter(([v]) => CAN[v]).forEach(([v, t, d]) => {
+        const l = document.createElement('label'); l.className = 'eqopt';
+        l.innerHTML = '<input type="radio" name="eqIn"><span><b></b><small></small></span>';
+        const r = l.querySelector('input'); r.value = v; r.checked = e.input === v;
+        l.querySelector('b').textContent = t; l.querySelector('small').textContent = d;
+        r.addEventListener('change', () => { e.input = v; BB.save(); render(); });
+        list.appendChild(l);
+      });
+      body.appendChild(list);
+      if (!CAN.midi) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Bateria eletrônica (MIDI) não funciona neste navegador: use o Google Chrome no computador. Se você tem um pad de estudo, escolha o microfone.'; body.appendChild(p); }
+      if (e.input === 'midi') body.appendChild(midiBox());
+      row.append(btn('Fazer depois', 'linkbtn', later), btn('Continuar', 'btn cta', () => { if (!e.input) return; step = 2; render(); }));
+      row.lastChild.disabled = !e.input;
+    } else if (step === 2) {
+      $('eqT').textContent = 'Você está de fone?';
+      const p = document.createElement('p'); p.textContent = 'O clique do metrônomo sai pelo aparelho. Recomendado: fone com fio, que não atrasa o som.'; body.appendChild(p);
+      const list = document.createElement('div'); list.className = 'eqopts'; list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-labelledby', 'eqT');
+      [['fio', 'Sim, com fio'], ['bt', 'Sim, Bluetooth'], ['alto', 'Não, uso o alto-falante']].forEach(([v, t]) => {
+        const l = document.createElement('label'); l.className = 'eqopt';
+        l.innerHTML = '<input type="radio" name="eqOut"><span><b></b></span>';
+        const r = l.querySelector('input'); r.value = v; r.checked = e.out === v; l.querySelector('b').textContent = t;
+        r.addEventListener('change', () => { setOut(v); render(); });
+        list.appendChild(l);
+      });
+      body.appendChild(list);
+      if (e.out === 'bt') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'O Bluetooth atrasa o som e varia um pouco: a calibração compensa, mas a precisão é maior com fio.'; body.appendChild(n); }
+      if (e.out === 'alto' && e.input === 'mic') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sem fone, o clique vaza no microfone: na calibração eu meço esse som para não confundir com o pad.'; body.appendChild(n); }
+      row.append(btn('Voltar', 'linkbtn', () => { step = 1; render(); }), btn('Continuar', 'btn cta', () => { if (!e.out) return; step = 3; render(); }));
+      row.lastChild.disabled = !e.out;
+    } else {
+      $('eqT').textContent = 'Calibração';
+      const p = document.createElement('p');
+      const how = e.input === 'mic' ? 'Toque no pad junto com cada clique.' : e.input === 'midi' ? 'Toque na bateria junto com cada clique.' : e.input === 'tela' ? 'Toque no círculo junto com cada clique.' : 'Aperte F ou J junto com cada clique.';
+      p.textContent = 'O aparelho demora alguns milissegundos para tocar o som. ' + how + ' São 16 cliques, uns 15 segundos.';
+      body.appendChild(p);
+      const pad = document.createElement('button'); pad.type = 'button'; pad.className = 'eqpad'; pad.id = 'eqPad';
+      pad.setAttribute('aria-label', 'Toque aqui junto com cada clique'); pad.innerHTML = '<span></span>';
+      pad.addEventListener('pointerdown', ev => { if (!calRun) return; ev.preventDefault(); BB.input(null, BB.evTime(ev), 0, false); });
+      const dots = document.createElement('div'); dots.className = 'eqdots'; dots.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 16; i++) dots.appendChild(document.createElement('i'));
+      const msg = document.createElement('p'); msg.className = 'eqmsg'; msg.id = 'eqMsg'; msg.setAttribute('aria-live', 'polite');
+      if (calibrated()) msg.textContent = 'Já calibrado. Pode calibrar de novo se trocou de fone ou de aparelho.';
+      body.append(pad, dots, msg);
+      const go = btn(calibrated() ? 'Calibrar de novo' : 'Começar a calibração', 'btn cta', () => calibrate());
+      go.id = 'eqGo';
+      row.append(btn(opts.only3 ? 'Fazer depois' : 'Voltar', 'linkbtn', () => { if (calRun) return; if (opts.only3) later(); else { step = 2; render(); } }), go);
+      if (calibrated()) row.append(btn('Concluir', 'btn', finish));
+    }
+    const f = dlg.querySelector('input:checked') || dlg.querySelector('#eqGo') || dlg.querySelector('input, .btn.cta');
+    if (f) f.focus();
+  }
+  function setOut(v) { E().out = v; BB.S.mic.out = v; BB.save(); }
+  function finish() { E().setup = 'done'; BB.save(); close(); autoMic(); }
+
+  function midiBox() {
+    const b = document.createElement('div'); b.className = 'eqmidi';
+    const info = document.createElement('p'); info.className = 'note'; info.setAttribute('aria-live', 'polite');
+    const show = x => {
+      const m = BB.midi;
+      info.textContent = x && x.msg ? x.msg : m.learn === 'E' ? 'Bata na peça da mão ESQUERDA.' : m.learn === 'D' ? 'Agora bata na peça da mão DIREITA.'
+        : x && x.learned ? 'Peças escolhidas.' : x && x.note ? 'Recebendo: nota ' + x.note + ', força ' + x.vel + '.' : m.names.length ? 'Conectada: ' + m.names.join(', ') + '.' : 'Ligue a bateria no cabo USB e toque em Conectar.';
+    };
+    const con = btn(BB.midi.names.length ? 'Conectar de novo' : 'Conectar', 'btn', async () => { const msg = await midiConnect(); show({msg}); });
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Como tocar na bateria');
+    sel.innerHTML = '<option value="one">Uma peça só (a caixa)</option><option value="two">Duas peças: uma para cada mão</option>';
+    sel.value = BB.S.midiMode || 'one';
+    const learn = btn('Escolher as peças de cada mão', 'btn', () => { BB.S.midiMap = {}; BB.midi.learn = 'E'; show(); });
+    learn.hidden = sel.value !== 'two';
+    sel.addEventListener('change', () => { BB.S.midiMode = sel.value; BB.save(); learn.hidden = sel.value !== 'two'; });
+    b.append(con, sel, learn, info); show();
+    if (!midiL) { midiL = x => { const i = dlg && dlg.open && dlg.querySelector('.eqmidi .note'); if (i) i.dispatchEvent(new CustomEvent('midi', {detail: x})); }; BB.midi.listeners.push(midiL); }
+    info.addEventListener('midi', ev => show(ev.detail));
+    return b;
+  }
+  let midiL = null;
+
+  /* ---------- passo 3: calibração (16 cliques a 90 BPM; com microfone, mede antes o clique no alto-falante) ---------- */
+  function stopCal() {
+    if (!calRun) return;
+    BB.capture = null; if (window.BBMic) BBMic.raw = false;
+    cancelAnimationFrame(calRun.raf); calRun.cancel = true; calRun = null; BB.stopAll();
+  }
+  async function calibrate() {
+    if (calRun) return;
+    const e = E(), say = t => { const m = $('eqMsg'); if (m) m.textContent = t; }, go = $('eqGo');
+    const mic = e.input === 'mic';
+    calRun = {cancel: false, raf: 0}; const me = calRun;
+    if (go) go.disabled = true;
+    dlg.querySelectorAll('#eqRow button').forEach(b => { if (b !== go) b.disabled = true; });
+    try {
+      if (mic) {
+        if (!BBMic.on) { say('Ligando o microfone…'); await BBMic.start(e.out || 'fio'); }
+        if (me.cancel) return;
+        if (BBMic.needsClickMeasure()) { say('Não toque agora: estou medindo o som do clique no alto-falante (2 compassos).'); await BBMic.measureClick(); }
+        if (me.cancel) return;
+        BBMic.raw = true;
+      }
+    } catch (err) {
+      const why = err.name === 'NotAllowedError' || err.name === 'SecurityError' ? 'Você não permitiu o microfone. Libere o microfone para este site nas configurações do navegador, ou volte e escolha outra forma de tocar.'
+        : err.name === 'NotFoundError' || err.name === 'OverconstrainedError' ? 'Não encontrei microfone neste aparelho. Volte e escolha outra forma de tocar.'
+        : 'Este navegador não deixou usar o microfone. Tente o Google Chrome ou o Safari atualizados.';
+      calRun = null; if (window.BBMic) BBMic.stop(); render(); say(why); return;
+    }
+    const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [], taps = [];
+    for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
+    say(mic ? 'Toque no pad junto com cada clique (o microfone está ouvindo).' : 'Toque junto com cada clique.');
+    const pad = $('eqPad'), dots = dlg.querySelectorAll('.eqdots i');
+    BB.capture = (hand, t) => { taps.push(t); if (pad) { pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90); } };
+    const tick = () => {
+      if (me.cancel) return;
+      const hv = BB.now() + (BB.S.vis || 0) / 1000;
+      let k = -1; clicks.forEach((c, i) => { if (hv >= c) k = i; });
+      dots.forEach((d, i) => d.classList.toggle('on', i <= k));
+      const near = clicks.some(c => hv >= c && hv - c < .12); if (pad) pad.classList.toggle('beat', near);
+      me.raf = requestAnimationFrame(tick);
+    };
+    tick();
+    await new Promise(r => setTimeout(r, (t0 - ctx.currentTime + 15 * beat + .6) * 1000));
+    if (me.cancel) return;
+    BB.capture = null; if (mic) BBMic.raw = false; cancelAnimationFrame(me.raf); calRun = null;
+    const r = BB.calSolve(clicks, taps, mic);
+    if (mic && !micRoute()) BBMic.stop();   /* fora das Práticas com microfone, ele desliga até a hora de tocar */
+    render();
+    if (r.ok) { E().setup = 'done'; BB.save(); changed(); $('eqMsg').textContent = 'Pronto: calibrado. Pode tocar.'; const c = dlg.querySelector('#eqRow .btn:not(.cta)'); if (c) c.focus(); }
+    else $('eqMsg').textContent = 'Poucos toques para medir (' + r.n + ' de 12). Tente de novo: toque junto com cada clique.';
+  }
+  const MIC_ROUTES = ['game', 'game2', 'treino'];   /* Práticas com modo microfone (piloto) */
+  const micRoute = () => MIC_ROUTES.includes(BB.route);
+
+  /* abre o assistente; passo 3 direto quando já se sabe a entrada (botão "Calibrar" das Práticas) */
+  function open(n, o) {
+    if (!dlg) build();
+    if (dlg.open) return;
+    opts = o || {};
+    step = n === 3 && E().input ? 3 : n === 3 ? 1 : n || 1;
+    opts.only3 = n === 3 && step === 3;
+    render(); dlg.showModal();
+  }
+  /* primeira Prática: se o aluno adiou o assistente, ele aparece de novo uma vez */
+  function atPractice() {
+    const e = E();
+    if (e.setup === 'later' && !e.pracShown) { e.pracShown = true; BB.save(); setTimeout(() => open(1), 300); return true; }
+    return false;
+  }
+
+  /* ao abrir uma Prática: assistente adiado aparece uma vez; com "Pad + microfone", o microfone liga sozinho (onde há modo microfone) */
+  const PRACTICES = ['game', 'game2', 'game3', 'marco', 'game4', 'game5', 'game6', 'treino'];
+  let micErr = null;
+  async function autoMic() {
+    if (E().input !== 'mic' || !micRoute() || !window.BBMic || BBMic.on) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   /* sem um toque do aluno, o navegador não libera o som */
+    try { micErr = null; await BBMic.start(E().out || 'fio'); } catch (err) { micErr = err.name || 'erro'; BBMic.stop(); }
+    changed();
+  }
+  function onRoute() {
+    const r = BB.route; if (!PRACTICES.includes(r)) return;
+    if (!atPractice()) autoMic();
+  }
+  window.addEventListener('hashchange', () => setTimeout(onRoute, 0));
+  document.addEventListener('DOMContentLoaded', () => {
+    if (E().input === 'midi' && CAN.midi) midiConnect();
+    BB.refreshTop(); setTimeout(onRoute, 0);
+  });
+  return {open, status, calibrated, atPractice, MIC_ROUTES, autoMic, get micErr() { return micErr; }, onChange: f => listeners.push(f), get input() { return E().input; }, get out() { return E().out; }, CAN, NAMES};
+})();
