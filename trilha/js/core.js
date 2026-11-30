@@ -84,6 +84,7 @@ window.BB = (() => {
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const dw = document.getElementById('drawer'); if (dw && !dw.hidden) return;
+    if (document.querySelector('dialog[open]')) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
@@ -124,20 +125,20 @@ window.BB = (() => {
     } catch (err) { return 'O navegador bloqueou o MIDI nesta página. Abra a versão baixada no Google Chrome.'; }
   }
 
-  /* trilha do curso: módulos > lições > passos (aula e prática) */
+  /* trilha do curso: módulos > temas > passos. Padrão de nomes: "Aula N" (teoria) e "Prática N" (game); "Desafio" no fim do módulo */
   const COURSE = [
     {mod: 'Módulo 1 · Fundamentos', items: [
-      {t: 'Postura e pegada', steps: [['postura', 'Aula']]},
-      {t: 'Toque simples', steps: [['aula', 'Aula'], ['game', 'Prática']]},
-      {t: 'Acentos', steps: [['aula2', 'Aula'], ['game2', 'Prática']]},
-      {t: 'Toque duplo', steps: [['aula3', 'Aula'], ['game3', 'Prática']]},
-      {t: 'Marco de revisão', steps: [['marco', 'Desafio']]}]},
+      {t: 'Postura e pegada', steps: [['postura', 'Postura']]},
+      {t: 'Toque simples', ln: 1, steps: [['aula', 'Aula'], ['game', 'Prática']]},
+      {t: 'Acentos', ln: 2, steps: [['aula2', 'Aula'], ['game2', 'Prática']]},
+      {t: 'Toque duplo', ln: 3, steps: [['aula3', 'Aula'], ['game3', 'Prática']]},
+      {t: 'Desafio do Módulo 1', steps: [['marco', 'Desafio']]}]},
     {mod: 'Módulo 2 · Rudimentos', items: [
-      {t: 'Paradiddle', steps: [['aula4', 'Aula'], ['game4', 'Prática']]},
-      {t: 'Tercinas', steps: [['aula5', 'Aula'], ['game5', 'Prática']]},
-      {t: 'Rulos de 5 e 7', steps: [['aula6', 'Aula'], ['game6', 'Prática']]}]}];
+      {t: 'Paradiddle', ln: 4, steps: [['aula4', 'Aula'], ['game4', 'Prática']]},
+      {t: 'Tercinas', ln: 5, steps: [['aula5', 'Aula'], ['game5', 'Prática']]},
+      {t: 'Rulos de 5 e 7', ln: 6, steps: [['aula6', 'Aula'], ['game6', 'Prática']]}]}];
   const FLAT = [];
-  let gN = 0; COURSE.forEach((m, mi) => m.items.forEach((it, li) => { it.n = ++gN; it.steps.forEach(([r, k]) => FLAT.push({r, k, t: it.t, mod: m.mod, mi, li})); }));
+  let gN = 0; COURSE.forEach((m, mi) => m.items.forEach((it, li) => { it.n = ++gN; it.steps.forEach(([r, k]) => FLAT.push({r, k, lab: it.ln ? k + ' ' + it.ln : k, t: it.t, mod: m.mod, mi, li})); }));
   const isDone = r => (/^game|^marco/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
   /* em andamento: já abriu o passo ou já tem algum resultado salvo (vale também para o progresso antigo) */
   const started = r => {
@@ -171,7 +172,7 @@ window.BB = (() => {
         it.steps.forEach(([r, k]) => {
           const a = document.createElement('a'); a.href = '#' + r; a.className = 'dstep'; const st = stateOf(r);
           a.classList.add(st); if (r === route) { a.classList.add('here'); a.setAttribute('aria-current', 'page'); }
-          a.innerHTML = '<i></i><span></span><small></small>'; a.children[1].textContent = k; a.children[2].textContent = STATE_TXT[st];
+          a.innerHTML = '<i></i><span></span><small></small>'; a.children[1].textContent = k;   /* no menu: "2 · Toque simples → Aula | Prática" */ a.children[2].textContent = STATE_TXT[st];
           if (st === 'done') a.firstChild.innerHTML = ico.done;
           a.addEventListener('click', () => closeDrawer());
           row.appendChild(a);
@@ -198,19 +199,20 @@ window.BB = (() => {
   function refreshTop() {
     const i = FLAT.findIndex(x => x.r === route), cur = FLAT[i];
     if (cur && $id('wMod')) {
-      $id('wMod').textContent = cur.mod.split(' · ')[0] + ' · ' + cur.t;
-      $id('wTit').textContent = cur.k === 'Prática' ? 'Prática · game' : cur.k;
+      const modT = /Módulo/.test(cur.t) ? cur.t : cur.mod.split(' · ')[0] + ' · ' + cur.t;   /* evita "Módulo 1 · Desafio do Módulo 1" */
+      $id('wMod').textContent = modT;
+      $id('wTit').textContent = cur.lab;
       $id('navCount').textContent = (i + 1) + ' / ' + FLAT.length;
       const pv = FLAT[i - 1], nx = FLAT[i + 1];
       const P = $id('navPrev'), N = $id('navNext');
-      P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + pv.t + ' · ' + pv.k : '';
-      N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + nx.t + ' · ' + nx.k : '';
+      P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + pv.lab + ' · ' + pv.t : '';
+      N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + nx.lab + ' · ' + nx.t : '';
       const sec = document.querySelector('main[data-route="' + route + '"] .hero .kicker');
-      if (sec) sec.textContent = cur.mod.split(' · ')[0] + ' · ' + cur.t + ' · ' + cur.k;
+      if (sec) sec.textContent = /Módulo/.test(cur.t) ? cur.t : modT + ' · ' + cur.lab;
     }
     const nDone = FLAT.filter(x => isDone(x.r)).length, pct = Math.round(100 * nDone / FLAT.length);
     if ($id('progBar')) $id('progBar').style.width = pct + '%';
-    if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + f.t; }
+    if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + f.lab + ' · ' + f.t; }
     if ($id('drawer') && !$id('drawer').hidden) buildDrawer();
     const c = $id('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
@@ -359,6 +361,32 @@ window.BB = (() => {
   }
   function hideResult(stage) { const c = stage && stage.querySelector('.gres'); if (c) c.hidden = true; }
 
+  /* confirmação dentro da página (não usa window.confirm) */
+  function confirmBox(title, text, okLabel) {
+    return new Promise(res => {
+      let d = document.getElementById('bbConfirm');
+      if (!d) {
+        d = document.createElement('dialog'); d.id = 'bbConfirm'; d.className = 'dlg'; d.setAttribute('aria-labelledby', 'bbConfirmT');
+        d.innerHTML = '<h2 id="bbConfirmT"></h2><p></p><div class="row"><button type="button" class="btn">Cancelar</button><button type="button" class="btn cta"></button></div>';
+        document.body.appendChild(d);
+      }
+      const [no, ok] = d.querySelectorAll('button'), back = document.activeElement;
+      d.querySelector('h2').textContent = title; d.querySelector('p').textContent = text; ok.textContent = okLabel;
+      const done = v => { d.close(); if (back && back.focus) back.focus(); res(v); };
+      no.onclick = () => done(false); ok.onclick = () => done(true);
+      d.oncancel = e => { e.preventDefault(); done(false); };
+      d.showModal(); no.focus();
+    });
+  }
+  /* "Zerar progresso desta prática": pede confirmação antes */
+  function bindReset(btn, key, after) {
+    btn.addEventListener('click', async () => {
+      const yes = await confirmBox('Zerar o progresso desta prática?', 'Os degraus liberados e as provas aprovadas desta prática voltam ao começo. As outras aulas e práticas não mudam.', 'Zerar progresso');
+      if (!yes) return;
+      S[key] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; save(); after();
+    });
+  }
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -370,5 +398,5 @@ window.BB = (() => {
   }
 
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

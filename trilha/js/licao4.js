@@ -1,4 +1,4 @@
-/* Marco de revisão (fim do módulo 1) e Lição 4: paradiddle */
+/* Desafio do Módulo 1 (rota #marco) e Aula/Prática 4: paradiddle */
 (function () {
 const sw = h => (h === 'D' ? 'E' : 'D');
 const sgl = (i, f) => (i % 2 === 0 ? f : sw(f));
@@ -7,7 +7,7 @@ const PD = ['D', 'E', 'D', 'D', 'E', 'D', 'E', 'E'], INV = ['D', 'E', 'E', 'D', 
 const para = (i, f) => (f === 'D' ? PD[i % 8] : sw(PD[i % 8]));
 const inv = (i, f) => (f === 'D' ? INV[i % 8] : sw(INV[i % 8]));
 
-/* marco: 16 compassos de semicolcheias juntando as lições 1 a 3 */
+/* Desafio: 16 compassos de semicolcheias juntando as Aulas 1 a 3 */
 const MP = ['Toque simples', 'Toque simples', 'Simples · acento no 1', 'Simples · acento no 1', 'Simples · country (1 e a)', 'Simples · country (1 e a)', 'Simples · mão forte, mão fraca', 'Simples · mão forte, mão fraca',
   'Duplo · D D E E', 'Duplo · D D E E', 'Duplo', 'Duplo', 'Simples × duplo', 'Simples × duplo', 'Duplo · acento no 1', 'Duplo · acento no 1'];
 BBGame({route: 'marco', prefix: 'm', key: 'marco', steps: [60, 70, 80], prova: 80, bars: 16, mute: [10, 12], dyn: true, even: true,
@@ -15,7 +15,7 @@ BBGame({route: 'marco', prefix: 'm', key: 'marco', steps: [60, 70, 80], prova: 8
   acc: i => { const b = Math.floor(i / 16), j = i % 16; return b >= 2 && b < 4 ? j % 4 === 0 : b >= 4 && b < 6 ? (j % 4 === 0 || j % 4 === 3) : b >= 6 && b < 8 ? j % 2 === 0 : b >= 14 ? j % 4 === 0 : false; },
   part: MP, partNames: ['toque simples', 'acento no 1', 'country', 'mão forte e mão fraca', 'toque duplo', 'duplo sem clique', 'simples × duplo', 'duplo com acento']});
 
-/* Lição 4: aula de paradiddle */
+/* Aula 4: paradiddle */
 BBAula({route: 'aula4', prefix: 'p',
   tipLow: ' Baixe o andamento e fale as mãos: "di-ê-di-di, ê-di-ê-ê".',
   anat: {hand: i => para(i, 'D'), acc: i => i % 4 === 0},
@@ -32,7 +32,7 @@ BBAula({route: 'aula4', prefix: 'p',
     {title: 'Exercício 5 · Desafio: paradiddle invertido', txt: 'D E E D – E D D E: o duplo agora fica no meio. Acento na 1ª nota. Comece devagar, ele confunde no início.', sub: 4, hand: inv, acc: i => i % 4 === 0, bars: 2}
   ]});
 
-/* Lição 4: game de paradiddle */
+/* Prática 4: paradiddle */
 BBGame({route: 'game4', prefix: 'q', key: 'game4', steps: [50, 60, 70, 80, 90], prova: 90, dyn: true, even: true,
   hand: i => { const b = Math.floor(i / 16); return b >= 2 && b < 4 ? (Math.floor(i / 8) % 2 === 0 ? sgl(i, 'D') : para(i, 'D')) : para(i, 'D'); },
   acc: i => { const b = Math.floor(i / 16); return b >= 6 ? false : i % 4 === 0; },

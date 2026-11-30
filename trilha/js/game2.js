@@ -1,5 +1,5 @@
-/* Passo 5: game da Lição 2, acentos no toque simples de 50 a 90 BPM com prova (tempo e força) */
-/* motor dos games de lição: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
+/* Passo 5: Prática 2, acentos no toque simples de 50 a 90 BPM com prova (tempo e força) */
+/* motor das Práticas e do Desafio: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
 window.BBGame = function (cfg) {
 const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^h-/, P + '-'));
 const STEPS = cfg.steps, PROVA = cfg.prova, BARS = cfg.bars || 8, SUB = cfg.sub || 4, MUTE = cfg.mute || [4, 6], DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
@@ -121,7 +121,7 @@ function finishRun() {
   const sc = DYN ? Math.min(prec, dynPct) : prec, stars = sc >= .95 ? 3 : sc >= .85 ? 2 : sc >= .7 ? 1 : 0;
   let head, next;
   if (r.isProva) {
-    if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Lição concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a lição.'; } }
+    if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Prática concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a prática.'; } }
     else { g.provaStreak = 0; g.step = Math.max(0, STEPS.length - 2); head = 'Prova não aprovada'; next = 'Volte ao degrau de ' + STEPS[g.step] + ' BPM, firme o tempo e tente de novo.'; }
   } else if (ok) {
     g.streak++;
@@ -297,7 +297,7 @@ BB.init(cfg.route, () => {
   $('h-run').addEventListener('click', e => { e.currentTarget.blur(); startRun(false); });
   $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
   $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
-  $('h-reset').addEventListener('click', () => { BB.S[cfg.key] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; BB.save(); $('h-res').innerHTML = '<p class="note">Progresso zerado.</p>'; ui(); });
+  BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
   $('h-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('h-midiInfo').textContent = msg; });
   if ($('h-accR')) { $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel;
     $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; BB.save(); }); }
@@ -309,7 +309,7 @@ BB.init(cfg.route, () => {
 BB.on(cfg.route, {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); }, enter: () => { if (cv) { showCal(); ui(); } }});
 };
 
-/* Lição 2: acentos no toque simples */
+/* Prática 2: acentos no toque simples */
 BBGame({route: 'game2', prefix: 'h', key: 'game2', steps: [50, 60, 70, 80, 90], prova: 90, dyn: true,
   acc: i => { const b = Math.floor(i / 16), j = i % 16; return b < 2 ? j % 4 === 0 : b < 4 ? j % 2 === 0 : b < 6 ? (j % 4 === 0 || j % 4 === 3) : (i - 96) % 3 === 0; },
   part: ['Acento no 1', 'Acento no 1', 'Mão forte, mão fraca', 'Mão forte, mão fraca', 'Country: 1 e a', 'Country: 1 e a', 'De 3 em 3', 'De 3 em 3'],

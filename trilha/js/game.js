@@ -1,4 +1,4 @@
-/* Passo 3: game da Lição 1, toques simples de 50 a 100 BPM com prova */
+/* Passo 3: Prática 1, toque simples de 50 a 100 BPM com prova */
 (function () {
 const $ = id => document.getElementById(id);
 const STEPS = [50, 60, 70, 80, 90, 100];
@@ -114,7 +114,7 @@ function finishRun() {
   const stars = prec >= .95 ? 3 : prec >= .85 ? 2 : prec >= .7 ? 1 : 0;
   let head, next;
   if (r.isProva) {
-    if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Lição concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a lição.'; } }
+    if (ok) { g.provaStreak++; if (g.provaStreak >= 2) { g.done = true; head = 'Prática concluída!'; next = 'Duas provas aprovadas seguidas. Parabéns!'; } else { head = 'Prova aprovada'; next = 'Mais 1 prova aprovada seguida conclui a prática.'; } }
     else { g.provaStreak = 0; g.step = 4; head = 'Prova não aprovada'; next = 'Volte ao degrau de 90 BPM, firme o tempo e tente de novo.'; }
   } else if (ok) {
     g.streak++;
@@ -289,7 +289,7 @@ BB.init('game', () => {
   $('g-run').addEventListener('click', e => { e.currentTarget.blur(); startRun(false); });
   $('g-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
   $('g-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
-  $('g-reset').addEventListener('click', () => { BB.S.game = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; BB.save(); $('g-res').innerHTML = '<p class="note">Progresso zerado.</p>'; ui(); });
+  BB.bindReset($('g-reset'), 'game', () => { $('g-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
   const S = BB.S;
   $('g-latR').value = S.lat || 0; $('g-latO').textContent = (S.lat || 0) + ' ms';
   $('g-visR').value = S.vis || 0; $('g-visO').textContent = (S.vis || 0) + ' ms';

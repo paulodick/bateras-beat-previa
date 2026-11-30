@@ -162,7 +162,7 @@ function onHit(hand, t) {
 const EX = [
   {sub: 1, title: 'Exercício 1 · Semínimas', txt: 'Uma nota por tempo. Conte "1, 2, 3, 4" em voz alta.'},
   {sub: 2, title: 'Exercício 2 · Colcheias', txt: 'Duas notas por tempo. O metrônomo é o mesmo; você toca o dobro.'},
-  {sub: 4, title: 'Exercício 3 · Semicolcheias', txt: 'Quatro notas por tempo. É o padrão do game, que começa a 50 BPM.'}
+  {sub: 4, title: 'Exercício 3 · Semicolcheias', txt: 'Quatro notas por tempo. É o padrão da Prática 1, que começa a 50 BPM.'}
 ];
 function buildExercise(def, k) {
   const st = {bpm: 60, bars: 2, mode: 'extend', first: 'D'};

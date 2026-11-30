@@ -199,7 +199,7 @@ BB.init(cfg.route, () => {
 BB.on(cfg.route, {hit: onHit, esc: stop, leave: stop});
 };
 
-/* Lição 2: acentos no toque simples */
+/* Aula 2: acentos no toque simples */
 BBAula({route: 'aula2', prefix: 'b',
   anat: {acc: i => i % 4 === 0},
   demos: {fraco: {acc: () => false}, forte: {acc: () => true}, um: {acc: i => i % 4 === 0}},

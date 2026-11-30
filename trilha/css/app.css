@@ -1,6 +1,6 @@
 /* VOICE: escola de bateria com palco: energia de show, instrução clara de professor
    IDEA: a fachada neon da Bateras Beat; cada passo da trilha é uma sala da escola
-   PICTURE: o palco escuro com a mão 3D, a partitura em tinta clara e a pista do game sob luz vermelha
+   PICTURE: o palco escuro com a mão 3D, a partitura em tinta clara e a pista da Prática sob luz vermelha
    COLOUR and TYPE: preto quente #0d0b0c, cartões #161213, vermelho neon #d00018 e #c1110e; Bebas Neue + Inter, como franquias.baterasbeat.com.br
    LAYOUT: barra da trilha fixa no topo, cada passo com abertura em Bebas e conteúdo em cartões; empilha no celular */
 :root{color-scheme:dark;--bg:#0d0b0c;--s1:#161213;--s2:#1e1819;--line:#2a2224;--ink:#f5f1ee;--muted:#b8aeae;--muted2:#a39a9b;--red:#d00018;--cta:#c1110e;--deep:#832320;--left:#22c3a6;--right:#3b82f6;--fulcrum:#ff8a3d;--ok:#3ad07a;--warn:#ffb020;--bad:#ff4d5e;--gold:#ffd166}
@@ -159,7 +159,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 
 @media(max-width:960px){.p-layout,.g-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}.chips{display:none}.hand{width:72px;height:72px}.cams{top:auto;bottom:10px;left:10px;right:10px;max-width:none;justify-content:center}}
-/* Lição 2: acentos */
+/* Aula 2: acentos */
 .score .acc{stroke:currentColor}.score .hacc{fill:var(--gold)}.score .htap{fill:var(--muted2)}
 .score .dyn .n{fill:#a98bff}.score .dyn .st{stroke:#a98bff}
 .legend .f::before{background:#a98bff}
@@ -255,3 +255,11 @@ body.noscroll{overflow:hidden}
 .gres .tip{font-size:15px;color:var(--ink);margin:0 0 6px}
 .gres .row{justify-content:center;margin-top:12px}
 .res h3.no{color:var(--ink)}
+/* ---------- zerar progresso (discreto) e diálogo de confirmação ---------- */
+.linkbtn{align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--muted);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--ink)}
+.acomp{display:grid;gap:2px}
+.dlg{max-width:min(440px,calc(100vw - 32px));background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px}
+.dlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg h2{font-size:30px}.dlg p{color:var(--muted)}
+.dlg .row{justify-content:flex-end}

@@ -1,4 +1,4 @@
-/* Lição 5: tercinas (3 notas por tempo) */
+/* Aula 5 e Prática 5: tercinas (3 notas por tempo) */
 (function () {
 const sw = h => (h === 'D' ? 'E' : 'D');
 const alt = (i, f) => (i % 2 === 0 ? f : sw(f));

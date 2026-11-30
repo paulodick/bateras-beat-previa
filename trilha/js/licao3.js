@@ -1,4 +1,4 @@
-/* Lição 3: toque duplo (papa-mama) — aula e game usam os motores das lições */
+/* Aula 3 e Prática 3: toque duplo (papa-mama) — usam os motores BBAula e BBGame */
 (function () {
 const dbl = (i, f) => { const o = f === 'D' ? 'E' : 'D'; return Math.floor(i / 2) % 2 === 0 ? f : o; };
 const sgl = (i, f) => { const o = f === 'D' ? 'E' : 'D'; return i % 2 === 0 ? f : o; };
