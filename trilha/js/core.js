@@ -387,6 +387,10 @@ window.BB = (() => {
     });
   }
 
+  /* aulas: enquanto um exercício toca ("Tocar junto"), os pads ficam presos no rodapé da tela */
+  function stickPads(pads, on) { if (pads) pads.classList.toggle('stick', !!on); }
+  const padsH = () => { const p = document.querySelector('.pads.stick'); return p ? p.offsetHeight + 16 : 24; };
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -398,5 +402,5 @@ window.BB = (() => {
   }
 
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

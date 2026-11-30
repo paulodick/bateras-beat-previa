@@ -263,3 +263,6 @@ body.noscroll{overflow:hidden}
 .dlg::backdrop{background:rgba(0,0,0,.6)}
 .dlg h2{font-size:30px}.dlg p{color:var(--muted)}
 .dlg .row{justify-content:flex-end}
+/* ---------- pads presos no rodapé durante "Tocar junto" ---------- */
+.pads.stick{position:sticky;bottom:0;z-index:15;margin-top:12px;padding:16px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 16px)}
+.gstage canvas{touch-action:manipulation}

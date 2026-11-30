@@ -12,7 +12,7 @@ let cur = null;
 function lightsOff() { $('b-hE').classList.remove('on', 'big'); $('b-hD').classList.remove('on', 'big'); }
 function stop() {
   if (!cur) return;
-  BB.stopAll();
+  BB.stopAll(); BB.stickPads($('b-pL').parentNode, false);
   const c = cur; cur = null;
   c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
   lightsOff();
@@ -29,6 +29,7 @@ function start(ev, opt) {
   const slots = opt.slots || ev.length;
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand, !opt.dyn || e.acc ? 1 : SOFT));
   cur = Object.assign({ev, beat, t0, end: t0 + slots * step + .3, last: -1}, opt);
+  BB.stickPads($('b-pL').parentNode, opt.mode === 'junto');
 }
 function tick() {
   if (cur && BB.route === cfg.route) {
@@ -51,7 +52,7 @@ function tick() {
       c.ev.forEach(e => { if (!e.res && h - lat > e.t + .09) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
     }
     if (h > c.end) {
-      cur = null;
+      cur = null; BB.stickPads($('b-pL').parentNode, false);
       c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
       lightsOff();
       if (c.mode === 'junto') c.ev.forEach(e => { if (!e.res) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
@@ -149,7 +150,7 @@ function buildExercise(def, k) {
         if (svg) {
           svg.classList.add('line-on');
           const r = svg.getBoundingClientRect();
-          if (r.top < 96 || r.bottom > window.innerHeight - 24) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
+          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
         }
       }
     };

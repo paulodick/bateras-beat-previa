@@ -95,7 +95,7 @@ function stepper(label, unit, val, min, max, step, onChange) {
 let cur = null;
 function stop() {
   if (!cur) return;
-  BB.stopAll();
+  BB.stopAll(); BB.stickPads($('a-pL').parentNode, false);
   const c = cur; cur = null;
   c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
   lightsOff();
@@ -113,6 +113,7 @@ function start(ev, opt) {
   ev.forEach((e, i) => { e.t = t0 + i * step; e.res = null; });
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand));
   cur = Object.assign({ev, beat, t0, end: t0 + ev.length * step + .3, last: -1}, opt);
+  BB.stickPads($('a-pL').parentNode, opt.mode === 'junto');
 }
 
 function tick() {
@@ -136,7 +137,7 @@ function tick() {
       c.ev.forEach(e => { if (!e.res && h - lat > e.t + .09) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
     }
     if (h > c.end) {
-      cur = null;
+      cur = null; BB.stickPads($('a-pL').parentNode, false);
       c.ev.forEach(e => { if (e.g) e.g.classList.remove('now'); });
       lightsOff();
       if (c.mode === 'junto') c.ev.forEach(e => { if (!e.res) { e.res = 'miss'; if (e.g) e.g.classList.add('miss'); } });
@@ -247,7 +248,7 @@ function buildExercise(def, k) {
         if (svg) {
           svg.classList.add('line-on');
           const r = svg.getBoundingClientRect();
-          if (r.top < 96 || r.bottom > window.innerHeight - 24) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
+          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
         }
       }
     };

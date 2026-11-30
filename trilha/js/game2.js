@@ -38,7 +38,7 @@ function startCalib() {
   const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
   for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
   calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; BB.hideResult(stage); ui(); BB.showStage(stage);
+  mode = 'calib'; BB.hideResult(stage); $('h-cal').textContent = 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('h-cal').className = 'calib'; ui(); BB.showStage(stage);
 }
 function finishCalib() {
   const c = calib, offs = [];
@@ -233,7 +233,8 @@ function draw() {
     }
   } else if (mode === 'calib') {
     g.fillStyle = '#f5f1ee'; g.font = '400 42px "Bebas Neue", sans-serif'; g.fillText('CALIBRAÇÃO', cx, H * .3);
-    g.font = '500 15px Inter, sans-serif'; g.fillText('Toque junto com cada clique (16 cliques)', cx, H * .3 + 28); g.fillText(calib.taps.length + ' toques', cx, H * .3 + 52);
+    BB.fitText(g, 'use F ou J, o pad MIDI ou toque no círculo', W - 24, 15, '500 #px Inter, sans-serif');
+    g.fillText('Toque junto com cada clique —', cx, H * .3 + 28); g.fillText(BB.touch ? 'toque no círculo ou nos pads' : 'use F ou J, o pad MIDI ou toque no círculo', cx, H * .3 + 48); g.fillText(calib.taps.length + ' de 16 toques', cx, H * .3 + 72);
     const hv = BB.now() + (BB.S.vis || 0) / 1000; let near = 9; calib.clicks.forEach(k => { const d = hv - k; if (d >= 0 && d < near) near = d; });
     const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(245,241,238,' + (.15 + .85 * a) + ')'; g.fill();
   } else {
@@ -293,6 +294,8 @@ function midiPanel(info) {
 
 BB.init(cfg.route, () => {
   cv = $('h-cv'); g2 = cv.getContext('2d'); stage = $('h-stage');
+  /* durante a calibração, tocar no círculo (em qualquer ponto da pista) conta como toque */
+  cv.addEventListener('pointerdown', e => { if (mode !== 'calib') return; e.preventDefault(); onHit(null, BB.evTime(e)); });
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
   $('h-run').addEventListener('click', e => { e.currentTarget.blur(); startRun(false); });
   $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
