@@ -17,6 +17,8 @@ window.BB = (() => {
   if (!S.treino) S.treino = {pat: 'simples', bpm: 80, dur: 60, rec: {}, hist: []};
   /* novo (v5): "Seu equipamento" — como o aluno toca (tela, teclado, mic, midi), se está de fone e se o assistente já foi feito.
      Quem já usava o app: entrada deduzida do aparelho; com calibração salva, o assistente não reaparece sozinho. */
+  /* v5: Aulas com 3 exercícios obrigatórios (os 3 primeiros); quem já tinha 80% neles passa a ter a Aula concluída */
+  ['aula2', 'aula3', 'aula4', 'aula5', 'aula6'].forEach(r => { const B = S[r + 'Best'] || {}; if ([0, 1, 2].every(j => (B[j] || 0) >= 80)) S.done[r] = true; });
   if (!S.equip) {
     const tch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     S.equip = fresh || !S.welcomed ? {input: null, out: null, setup: null, pracShown: false}
@@ -496,12 +498,12 @@ window.BB = (() => {
   /* Aulas: contador, selos dos exercícios e conclusão */
   function aulaGoal(r, n, best) {
     const ok = Array.from({length: n}, (_, j) => (best[j] || 0) >= GOAL).filter(Boolean).length;
-    goalLine(r, {done: !!S.done[r], doneTxt: 'Aula concluída!', rule: 'Para concluir esta aula: ' + GOAL + '% ou mais em cada exercício (em qualquer andamento).',
-      count: ok + ' de ' + n + ' exercícios concluídos'});
+    goalLine(r, {done: !!S.done[r], doneTxt: 'Aula concluída!', rule: 'Para concluir esta aula: ' + GOAL + '% em cada exercício obrigatório.',
+      count: ok + ' de ' + n});
   }
-  function selo(el, v) {
+  function selo(el, v, extra) {   /* extra: exercício opcional, sem meta */
     el.className = 'selo' + (v >= GOAL ? ' ok' : '');
-    el.textContent = v >= GOAL ? 'Concluído ✓' : v ? 'Melhor: ' + v + '% · meta ' + GOAL + '%' : 'Ainda não feito · meta ' + GOAL + '%';
+    el.textContent = extra ? (v ? 'Melhor: ' + v + '%' : 'Opcional') : v >= GOAL ? 'Concluído ✓' : v ? 'Melhor: ' + v + '% · meta ' + GOAL + '%' : 'Ainda não feito · meta ' + GOAL + '%';
   }
 
   /* ---------- coluna da Prática: o essencial à vista; o resto em "⚙ Ajustes" ----------
