@@ -188,6 +188,7 @@ function start(ev, opt) {
   ev.forEach((e, i) => { e.t = t0 + i * step; e.res = null; });
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand));
   cur = Object.assign({ev, beat, t0, end: t0 + ev.length * step + .3, last: -1}, opt);
+  BB.curAula = cur;                     /* exercício em andamento (testes) */
   BB.stickPads($('a-pL').parentNode, opt.mode === 'junto');
 }
 

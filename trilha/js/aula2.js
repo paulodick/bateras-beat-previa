@@ -29,6 +29,7 @@ function start(ev, opt) {
   const slots = opt.slots || ev.length;
   if (opt.mode === 'ouvir') ev.forEach(e => BB.snare(e.t, e.hand, !opt.dyn || e.acc ? 1 : SOFT));
   cur = Object.assign({ev, beat, t0, end: t0 + slots * step + .3, last: -1}, opt);
+  BB.curAula = cur;                     /* exercício em andamento (testes) */
   BB.stickPads($('b-pL').parentNode, opt.mode === 'junto');
 }
 function tick() {
