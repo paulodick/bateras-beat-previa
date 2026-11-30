@@ -57,7 +57,7 @@ function onHit(hand, tRaw, vel) {
   if (best.res === 'fora') { run.combo = 0; pop('Fora do tempo', hand, '#ff4d5e', ms < 0 ? 'adiantou' : 'atrasou'); return; }
   run.combo++; run.best = Math.max(run.best, run.combo);
   run.score += (best.res === 'perfeito' ? 100 : 50) * Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
-  pop(best.res === 'perfeito' ? 'Perfeito' : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee');
+  pop(best.res === 'perfeito' ? 'No tempo' : 'Quase', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee');
 }
 /* microfone em dúvida perto de uma nota: se ela não for acertada, conta como "não ouvi" (não é erro de tempo) */
 function onDoubt(tRaw) {
@@ -125,7 +125,7 @@ function finishRun() {
   const fora = r.notes.filter(n => n.res === 'fora').length, touched = r.notes.some(n => n.res && n.res !== 'falta') || r.extra > 0;
   /* tendência média: todos os toques que acharam uma nota (no tempo ou fora); negativo = adiantando */
   const hitsAll = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom' || n.res === 'fora'), trend = hitsAll.length ? hitsAll.reduce((a, n) => a + n.err, 0) / hitsAll.length : 0;
-  const FAIL = {nt: 'mais notas no tempo (a meta é ' + Math.round(c.prec * 100) + '%)', sd: 'regularidade: os toques ainda variam muito de um para o outro', miss: 'menos faltas e toques a mais',
+  const FAIL = {nt: 'mais notas no tempo (a meta é ' + Math.round(c.prec * 100) + '%)', sd: 'toques mais iguais: eles ainda variam muito de um para o outro', miss: 'menos faltas e toques a mais',
     drift: 'segurar o andamento sem o clique (você ' + (drift > 0 ? 'acelerou' : 'desacelerou') + ')', bal: 'equilibrar a força das duas mãos', mic: 'que eu ouça os seus toques: aumente a sensibilidade do microfone ou aproxime o aparelho do pad', dyn: 'acertar forte e fraco', even: 'a 2ª nota do par sair tão forte quanto a 1ª'};
   const failed = checks.filter(x => !x[3] && !x[4]).map(x => ({k: x[5], txt: FAIL[x[5]]}));
   const okTip = trend < -12 ? 'Aprovado! Só cuidado para não adiantar: espere o clique.' : trend > 12 ? 'Aprovado! Só cuidado para não atrasar: antecipe a subida da baqueta.' : 'Tempo firme. Continue assim.';
