@@ -307,3 +307,14 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
   .ex.adj-open .ctl{display:flex}
   .scorebox{gap:6px}
 }
+/* ---------- critério de conclusão visível: meta no topo, selos e mensagem de conclusão ---------- */
+.goal{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s1);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.goal p{margin:0;font-size:15px;color:var(--muted);flex:1 1 260px}.goal b{color:var(--ink);font-weight:600}
+.goal .goalc{display:inline-block;color:var(--ink);font-weight:700;white-space:nowrap}
+.goal.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.goal.done b{color:var(--ok)}
+.exhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.selo{font:600 12px/1.3 Inter,sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.selo.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.donemsg{margin-top:12px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,var(--s1));border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line));display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.donemsg p{margin:0;flex:1 1 220px;font-weight:600;color:var(--ink)}
+.goal a.btn,.donemsg a.btn{text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px}

@@ -330,9 +330,17 @@ BB.init('postura', async () => {
   try { BBCorpo.start(); } catch (e) { console.error(e); }
   const list = document.querySelectorAll('#p-check input');
   /* navegação livre: o botão fica sempre ativo; sem a lista marcada, só um aviso discreto */
+  /* a postura é concluída ao marcar as 4 caixas; depois de concluída, a lista já aparece marcada */
   const all = () => [...list].every(i => i.checked);
-  const sync = () => { document.getElementById('p-warn').hidden = all(); };
+  if (BB.S.done.postura) list.forEach(i => { i.checked = true; });
+  const goal = () => BB.goalLine('postura', {done: !!BB.S.done.postura, doneTxt: 'Postura concluída!', rule: 'Marque as ' + list.length + ' caixas da lista "Confira antes de seguir" para concluir a postura.',
+    count: [...list].filter(i => i.checked).length + ' de ' + list.length + ' marcadas'});
+  const sync = () => {
+    document.getElementById('p-warn').hidden = all();
+    if (all() && !BB.S.done.postura) { BB.S.done.postura = true; BB.save(); BB.doneMsg(document.getElementById('p-check').parentNode, 'postura', 'Postura concluída!'); }
+    goal();
+  };
   list.forEach(i => i.addEventListener('change', sync)); sync();
-  document.getElementById('p-done').addEventListener('click', () => { if (all()) { BB.S.done.postura = true; BB.save(); } location.hash = 'aula'; });
+  document.getElementById('p-done').addEventListener('click', () => { location.hash = 'aula'; });
 });
 })();

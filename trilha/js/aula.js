@@ -241,8 +241,9 @@ const EX = [
 function buildExercise(def, k) {
   const st = {bpm: 60, bars: 2, mode: 'extend', first: 'D'};
   const card = document.createElement('div'); card.className = 'card ex';
-  card.innerHTML = '<h3></h3><p class="muted small"></p>';
+  card.innerHTML = '<div class="exhead"><h3></h3><span class="selo"></span></div><p class="muted small"></p>';
   card.querySelector('h3').textContent = def.title; card.querySelector('p').textContent = def.txt;
+  const seloEl = card.querySelector('.selo');
   const ctl = document.createElement('div'); ctl.className = 'ctl';
   const adj = adjust(card, ctl); adj.setBpm(st.bpm);
   ctl.appendChild(stepper('Andamento', 'BPM', st.bpm, 30, 200, 5, v => { st.bpm = v; adj.setBpm(v); stop(); render(); }));
@@ -268,7 +269,7 @@ function buildExercise(def, k) {
   const out = document.createElement('span'); out.className = 'out';
   const best = document.createElement('span'); best.className = 'out';
   row.append(b1, b2, b3, out); card.appendChild(row); card.appendChild(best);
-  const showBest = () => { const v = (BB.S.aulaBest || {})[k]; best.textContent = v ? 'Seu melhor resultado: ' + v + '% no tempo e com a mão certa.' : ''; };
+  const showBest = () => { const v = (BB.S.aulaBest || {})[k]; BB.selo(seloEl, v); seloEl.title = 'Melhor resultado: notas no tempo e com a mão certa'; best.textContent = ''; };
   showBest();
 
   let lines = [], gsAll = [], shownBlock = -1, LS = null;
@@ -344,8 +345,10 @@ function buildExercise(def, k) {
       out.textContent = msg;
       const B = BB.S.aulaBest || (BB.S.aulaBest = {});
       if (!B[k] || pct > B[k]) B[k] = pct;
-      if ([0, 1, 2].every(j => (B[j] || 0) >= 80)) BB.S.done.aula = true;
-      BB.save(); showBest();
+      const was = !!BB.S.done.aula;
+      if (EX.every((_, j) => (B[j] || 0) >= BB.GOAL)) BB.S.done.aula = true;
+      BB.save(); showBest(); BB.aulaGoal('aula', EX.length, B);
+      if (!was && BB.S.done.aula) BB.doneMsg(card, 'aula', 'Aula concluída!');
     }});
     toTop();   /* depois do start: já conta a altura dos pads fixos */
   }
@@ -363,6 +366,7 @@ BB.init('aula', () => {
   anat(); onLayout(anat);
   drawLine($('a-map'), 4, 1, {beats: 1, compact: true});
   EX.forEach((d, k) => $('a-exs').appendChild(buildExercise(d, k)));
+  BB.aulaGoal('aula', EX.length, BB.S.aulaBest || {});
   const demos = document.querySelectorAll('[data-demo]');
   const mark = on => demos.forEach(x => { const a = x === on; x.classList.toggle('light', a); x.setAttribute('aria-pressed', a); });
   demos.forEach(b => b.addEventListener('click', () => {

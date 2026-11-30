@@ -400,6 +400,54 @@ window.BB = (() => {
   function stickPads(pads, on) { if (pads) pads.classList.toggle('stick', !!on); }
   const padsH = () => { const p = document.querySelector('.pads.stick'); return p ? p.offsetHeight + 16 : 24; };
 
+  /* ---------- critério de conclusão visível (Aulas e Postura) ---------- */
+  const GOAL = 80;                                   /* % mínimo em cada exercício para concluir a Aula */
+  function nextOf(r) { const i = FLAT.findIndex(x => x.r === r); return FLAT[i + 1] || null; }
+  const stepName = f => (f.k === 'Postura' || f.k === 'Desafio' ? f.t : f.lab + ' · ' + f.t);
+  /* link "Próximo passo" de uma Aula ou da Postura */
+  function nextLink(r) {
+    const nx = nextOf(r); if (!nx) return null;
+    const a = document.createElement('a'); a.className = 'btn cta'; a.href = '#' + nx.r; a.textContent = 'Ir para ' + (nx.k === 'Prática' || nx.k === 'Aula' ? 'a ' : 'o ') + nx.lab + ' →';
+    return a;
+  }
+  /* linha no topo do passo: o que falta para concluir, com contador; ou "concluída" com o próximo passo */
+  function goalLine(r, o) {
+    const hero = document.querySelector('[data-route="' + r + '"] .hero'); if (!hero) return;
+    let g = hero.querySelector('.goal');
+    if (!g) { g = document.createElement('div'); g.className = 'goal'; g.setAttribute('aria-live', 'polite'); hero.appendChild(g); }
+    g.innerHTML = ''; g.classList.toggle('done', !!o.done);
+    const p = document.createElement('p');
+    if (o.done) {
+      const nx = nextOf(r);
+      p.innerHTML = '<b>✓ ' + o.doneTxt + '</b> '; if (nx) p.append('Próximo passo: ' + stepName(nx) + '.');
+      g.appendChild(p); const a = nextLink(r); if (a) g.appendChild(a);
+    } else {
+      p.innerHTML = '<b></b> <span class="goalc"></span>'; p.firstChild.textContent = o.rule; p.lastChild.textContent = o.count;
+      g.appendChild(p);
+    }
+  }
+  /* mensagem visível quando o passo acaba de ser concluído (perto de onde o aluno está) */
+  function doneMsg(where, r, txt) {
+    const old = where.querySelector('.donemsg'); if (old) old.remove();
+    const nx = nextOf(r), m = document.createElement('div'); m.className = 'donemsg'; m.setAttribute('role', 'status');
+    const p = document.createElement('p'); p.textContent = txt + (nx ? ' Próximo passo: ' + stepName(nx) + '.' : ''); m.appendChild(p);
+    const a = nextLink(r); if (a) m.appendChild(a);
+    where.appendChild(m);
+    refreshTop();
+    const rr = m.getBoundingClientRect(), hh = (document.querySelector('.top') || {}).offsetHeight || 0;
+    if (rr.top < hh || rr.bottom > window.innerHeight) m.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center'});
+  }
+  /* Aulas: contador, selos dos exercícios e conclusão */
+  function aulaGoal(r, n, best) {
+    const ok = Array.from({length: n}, (_, j) => (best[j] || 0) >= GOAL).filter(Boolean).length;
+    goalLine(r, {done: !!S.done[r], doneTxt: 'Aula concluída!', rule: 'Para concluir esta aula: ' + GOAL + '% ou mais em cada exercício (em qualquer andamento).',
+      count: ok + ' de ' + n + ' exercícios concluídos'});
+  }
+  function selo(el, v) {
+    el.className = 'selo' + (v >= GOAL ? ' ok' : '');
+    el.textContent = v >= GOAL ? 'Concluído ✓' : v ? 'Melhor: ' + v + '% · meta ' + GOAL + '%' : 'Ainda não feito · meta ' + GOAL + '%';
+  }
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -432,5 +480,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome();
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
   }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
