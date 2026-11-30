@@ -244,7 +244,7 @@ const EX = [
 /* instrução em uma linha: a primeira frase */
 const oneLine = t => { const m = t.match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : t; };
 function buildExercise(def, k) {
-  const st = {bpm: 60, bars: 2, mode: 'extend', first: 'D'};
+  const st = {bpm: 60, bars: 2, mode: window.matchMedia('(max-width: 767px)').matches ? 'over' : 'extend', first: 'D'};   /* celular: uma linha de partitura que troca enquanto toca (Estender fica em Ajustes) */
   const card = document.createElement('div'); card.className = 'card ex';
   card.innerHTML = '<div class="exhead"><h3></h3><span class="selo"></span></div><p class="muted small"></p>';
   card.querySelector('h3').textContent = def.title; BB.setStk(card.querySelector('p'), oneLine(def.txt));
@@ -255,8 +255,8 @@ function buildExercise(def, k) {
   ctl.appendChild(stepper('Duração', 'comp.', st.bars, 1, 32, 1, v => { st.bars = v; stop(); render(); }));
   const segF = document.createElement('div'); segF.className = 'field';
   segF.innerHTML = '<span>Partitura</span><div class="seg" role="radiogroup" aria-label="Como mostrar a partitura">' +
-    '<label><input type="radio" name="m' + k + '" value="extend" checked><span>Estender</span></label>' +
-    '<label><input type="radio" name="m' + k + '" value="over"><span>Sobrescrever</span></label></div>';
+    '<label><input type="radio" name="m' + k + '" value="extend"' + (st.mode === 'extend' ? ' checked' : '') + '><span>Estender</span></label>' +
+    '<label><input type="radio" name="m' + k + '" value="over"' + (st.mode === 'over' ? ' checked' : '') + '><span>Sobrescrever</span></label></div>';
   segF.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { if (r.checked) { st.mode = r.value; stop(); render(); } }));
   const segH = document.createElement('div'); segH.className = 'field';
   segH.innerHTML = '<span>Começa com</span><div class="seg" role="radiogroup" aria-label="Mão do primeiro toque">' +

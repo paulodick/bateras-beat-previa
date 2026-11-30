@@ -462,3 +462,4 @@ body.show-pads .g-layout .pads{display:grid}
 .tourdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tourdots i.on{background:var(--ink)}
 .tour .row{justify-content:space-between;align-items:center}
 .welp{font-size:16px;margin:0 0 10px}
+.adjs.more{margin-top:12px}.adjs.extras{margin-top:16px}
