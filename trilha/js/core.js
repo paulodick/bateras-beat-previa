@@ -475,6 +475,23 @@ window.BB = (() => {
     if (high || spread) { const w = document.createElement('p'); w.textContent = high ? 'O atraso está alto: se o fone for Bluetooth, troque por um com fio.' : 'Seus toques variaram bastante: calibre de novo, com calma.'; el.appendChild(w); }
   }
 
+  /* manulações (D E D D – E D E E, D D E E D>...) nunca quebram no meio: viram <span class="stk"> (white-space: nowrap);
+     as longas, com "–", só podem quebrar entre os grupos */
+  const STK = /(?<![\wÀ-ú])[DE]>?(?: (?:– )?[DE]>?)+(?![\wÀ-ú])/g;
+  function setStk(el, text) {
+    el.textContent = ''; let last = 0;
+    text.replace(STK, (m, at) => {
+      el.append(text.slice(last, at)); last = at + m.length;
+      const w = document.createElement('span'); w.className = 'stk';
+      if (m.includes('–')) {
+        w.classList.add('stk-l');
+        m.split('–').map(g => g.trim()).forEach((g, j) => { if (j) w.append('\u00a0– '); const x = document.createElement('span'); x.className = 'stkg'; x.textContent = g; w.appendChild(x); });
+      } else w.textContent = m;
+      el.appendChild(w); return m;
+    });
+    el.append(text.slice(last));
+  }
+
   /* em aparelhos de toque, troca referências a teclas por referências aos pads da tela */
   function touchText(t) {
     if (!touch) return t;
@@ -519,5 +536,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

@@ -244,7 +244,7 @@ function buildExercise(def, k) {
   const st = {bpm: 60, bars: 2, mode: 'extend', first: 'D'};
   const card = document.createElement('div'); card.className = 'card ex';
   card.innerHTML = '<div class="exhead"><h3></h3><span class="selo"></span></div><p class="muted small"></p>';
-  card.querySelector('h3').textContent = def.title; card.querySelector('p').textContent = def.txt;
+  card.querySelector('h3').textContent = def.title; BB.setStk(card.querySelector('p'), def.txt);
   const seloEl = card.querySelector('.selo');
   const ctl = document.createElement('div'); ctl.className = 'ctl';
   const adj = adjust(card, ctl); adj.setBpm(st.bpm);

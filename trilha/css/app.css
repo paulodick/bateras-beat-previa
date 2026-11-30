@@ -330,3 +330,5 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .kicker .kl>span,.kicker .ks>span{white-space:nowrap}
 .kicker .ks{display:none}
 @media(max-width:767px){.kicker .kl{display:none}.kicker .ks{display:inline}}
+/* ---------- manulações: nunca quebram dentro de um grupo ---------- */
+.stk,.stkg{white-space:nowrap}.stk.stk-l{white-space:normal}
