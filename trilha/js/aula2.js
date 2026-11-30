@@ -39,7 +39,7 @@ function tick() {
     for (let i = 0; i < c.ev.length; i++) { if (h >= c.ev[i].t - .03) idx = i; else break; }
     if (idx !== c.last) {
       if (c.last >= 0 && c.ev[c.last].g) c.ev[c.last].g.classList.remove('now');
-      if (idx >= 0 && c.mode === 'ouvir' && c.ev[idx].g) c.ev[idx].g.classList.add('now');
+      if (idx >= 0 && c.ev[idx].g && (c.mode === 'ouvir' || c.mode === 'junto')) c.ev[idx].g.classList.add('now');   /* cursor: a nota que está tocando */
       if (c.lights && idx >= 0) {
         const e = c.ev[idx]; lightsOff();
         const el = $(e.hand === 'E' ? 'b-hE' : 'b-hD'); el.classList.add('on'); if (e.acc) el.classList.add('big');
@@ -79,7 +79,8 @@ function buildExercise(def, k) {
   card.innerHTML = '<h3></h3><p class="muted small"></p>';
   card.querySelector('h3').textContent = def.title; card.querySelector('p').textContent = def.txt;
   const ctl = document.createElement('div'); ctl.className = 'ctl';
-  ctl.appendChild(SC.stepper('Andamento', 'BPM', st.bpm, 30, 200, 5, v => { st.bpm = v; stop(); render(); }));
+  const adj = SC.adjust(card, ctl); adj.setBpm(st.bpm);
+  ctl.appendChild(SC.stepper('Andamento', 'BPM', st.bpm, 30, 200, 5, v => { st.bpm = v; adj.setBpm(v); stop(); render(); }));
   ctl.appendChild(SC.stepper('Duração', 'comp.', st.bars, 1, 32, 1, v => { st.bars = v; stop(); render(); }));
   const segH = document.createElement('div'); segH.className = 'field';
   segH.innerHTML = '<span>Começa com</span><div class="seg" role="radiogroup" aria-label="Mão do primeiro toque">' +
@@ -91,7 +92,7 @@ function buildExercise(def, k) {
     '<label><input type="radio" name="bm' + k + '" value="extend" checked><span>Estender</span></label>' +
     '<label><input type="radio" name="bm' + k + '" value="over"><span>Sobrescrever</span></label></div>';
   segF.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { if (r.checked) { st.mode = r.value; stop(); render(); } }));
-  ctl.append(segH, segF); card.appendChild(ctl);
+  ctl.append(segH, segF); card.append(adj.btn, ctl);
   const box = document.createElement('div'); box.className = 'scorebox'; card.appendChild(box);
   const row = document.createElement('div'); row.className = 'row';
   const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn light'; b1.textContent = 'Ouvir';
@@ -106,20 +107,20 @@ function buildExercise(def, k) {
 
   const per = 4 * sub, accAt = def.acc ? i => def.acc(i, Math.floor(i / per)) : null;
   const handAt = i => def.hand ? def.hand(i, st.first) : (i % 2 === 0 ? st.first : (st.first === 'D' ? 'E' : 'D'));
-  let lines = [], gsAll = [], shownBlock = -1;
-  const nLines = () => Math.ceil(st.bars / 2);
-  const opts = (l, last) => ({slots: 2, first: st.first, timesig: l === 0 || st.mode === 'over', tempo: l === 0 || st.mode === 'over' ? st.bpm : null, firstBar: l * 2 + 1, final: last, idx0: l * 2 * per, acc: accAt, hand: handAt});
+  let lines = [], gsAll = [], shownBlock = -1, LS = null;
+  const opts = (sp, l) => Object.assign({}, sp, {first: st.first, timesig: l === 0 || st.mode === 'over', tempo: l === 0 || st.mode === 'over' ? st.bpm : null, acc: accAt, hand: handAt});
   function render() {
     box.innerHTML = ''; lines = []; gsAll = []; shownBlock = -1;
+    LS = SC.lineSpecs(sub, st.bars, SC.availOf(box));
     if (st.mode === 'extend') {
-      for (let l = 0; l < nLines(); l++) {
-        const svg = SC.mkSvg(def.title + ', compassos ' + (l * 2 + 1) + ' a ' + Math.min(st.bars, l * 2 + 2));
+      LS.lines.forEach((sp, l) => {
+        const svg = SC.mkSvg(def.title + ', linha ' + (l + 1) + ' de ' + LS.lines.length + (sp.beat0 ? '' : ', compasso ' + sp.firstBar));
         box.appendChild(svg); lines.push(svg);
-        gsAll = gsAll.concat(SC.drawLine(svg, sub, Math.min(2, st.bars - l * 2), opts(l, l === nLines() - 1)));
-      }
+        const o = opts(sp, l); gsAll = gsAll.concat(SC.drawLine(svg, sub, sp.bars, o)); SC.capWidth(svg, sub, o);
+      });
     } else { const svg = SC.mkSvg(def.title); box.appendChild(svg); lines.push(svg); drawBlock(0); }
   }
-  function drawBlock(blk) { const gs = SC.drawLine(lines[0], sub, Math.min(2, st.bars - blk * 2), opts(blk, blk === nLines() - 1)); shownBlock = blk; return gs; }
+  function drawBlock(blk) { const sp = LS.lines[blk], o = opts(sp, blk), gs = SC.drawLine(lines[0], sub, sp.bars, o); SC.capWidth(lines[0], sub, o); shownBlock = blk; return gs; }
   function eventsFor() {
     const n = st.bars * per, ev = [];
     for (let i = 0; i < n; i++) { const h = handAt(i); if (h) ev.push({slot: i, hand: h, acc: accAt ? accAt(i) : false, bar: Math.floor(i / per), g: null, res: null}); }
@@ -135,10 +136,10 @@ function buildExercise(def, k) {
       const c = cur; if (!c) return;
       const ahead = h + c.beat * .5;
       let i = 0; while (i < ev.length - 1 && ev[i + 1].t <= ahead) i++;
-      const blk = Math.floor(ev[i].bar / 2);
+      const blk = Math.floor(ev[i].slot / LS.perLine);
       if (st.mode === 'over') {
         if (blk !== shownBlock && h >= c.t0 - c.beat) {
-          const gs = drawBlock(blk), base = blk * 2 * per;
+          const gs = drawBlock(blk), base = blk * LS.perLine;
           ev.forEach(e => { e.g = null; });
           const bySlot = {}; ev.forEach(e => { bySlot[e.slot] = e; });
           gs.forEach((g, j) => { const e = bySlot[base + j]; if (e) { e.g = g; if (e.res) g.classList.add(e.res); } });
@@ -158,7 +159,7 @@ function buildExercise(def, k) {
   function run(mode) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: R e U.' : 'Contagem de 4 cliques, depois toque com F e J.');
-    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); }
+    const toTop = () => { if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); } };
     start(ev, {bpm: st.bpm, sub, dyn, mode, slots: st.bars * per, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));
       if (!res || mode === 'ouvir') { out.textContent = ''; return; }
@@ -174,17 +175,19 @@ function buildExercise(def, k) {
       if (EX.every((_, j) => (B[j] || 0) >= 80)) BB.S.done[cfg.route] = true;
       BB.save(); showBest();
     }});
+    toTop();   /* depois do start: já conta a altura dos pads fixos */
   }
   b1.addEventListener('click', () => { b1.blur(); run('ouvir'); });
   b2.addEventListener('click', () => { b2.blur(); run('junto'); });
   b3.addEventListener('click', () => stop());
   render();
+  SC.onLayout(() => { stop(); render(); });
   return card;
 }
 
 BB.init(cfg.route, () => {
   SC = window.BBScore;
-  if (cfg.anat) SC.drawLine($('b-anat'), cfg.anat.sub || 4, 1, Object.assign({timesig: true, tempo: 60, final: true}, cfg.anat));
+  if (cfg.anat) { const anat = () => SC.drawFixed($('b-anat'), cfg.anat.sub || 4, 1, Object.assign({timesig: true, tempo: 60, final: true}, cfg.anat)); anat(); SC.onLayout(anat); }
   EX.forEach((d, k) => $('b-exs').appendChild(buildExercise(d, k)));
   const demos = document.querySelectorAll('#' + P + '-demos [data-pat]');
   const mark = on => demos.forEach(x => { const a = x === on; x.classList.toggle('light', a); x.setAttribute('aria-pressed', a); });

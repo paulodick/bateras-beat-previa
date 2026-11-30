@@ -296,3 +296,14 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 @media(max-width:760px){.stepnav .count{display:block;min-width:40px;font-size:12px}.top .wrap{gap:8px}}
 @media(max-width:640px){.calicon{display:grid}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+/* ---------- partitura legível no celular: linhas curtas (aula.js · lineSpecs) e "Ajustes" recolhidos ---------- */
+.score.big .cnt{font-size:15px}.score.big .bn{font-size:13px}
+.scoresplit{display:grid;gap:2px}
+.adjbtn{display:none}
+@media(max-width:767px){
+  .ex .adjbtn{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:44px;padding:0 14px;font-size:14px}
+  .ex .adjbtn::before{content:'▸'}.ex.adj-open .adjbtn::before{content:'▾'}
+  .ex .ctl{display:none}
+  .ex.adj-open .ctl{display:flex}
+  .scorebox{gap:6px}
+}

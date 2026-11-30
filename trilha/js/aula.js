@@ -10,7 +10,9 @@ function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); f
 function drawLine(svg, sub, bars, o) {
   o = o || {};
   const beats = o.beats || 4, beatW = BEATW[sub], barW = beats * beatW + 16;
-  const L = o.compact ? 14 : 86, slots = o.slots || bars;
+  /* o.big: linha curta do celular (letras e contagem maiores, margem menor); o.beat0: tempo do compasso onde a linha começa */
+  const L = o.compact ? 14 : o.big ? (o.timesig ? 58 : 32) : 86, slots = o.slots || bars, b0 = o.beat0 || 0;
+  svg.classList.toggle('big', !!o.big);
   const W = L + slots * barW + 8, H = 150, top = 52, gap = 10, y = top + 1.5 * gap;
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -20,20 +22,22 @@ function drawLine(svg, sub, bars, o) {
     el('rect', {x: 14, y: top + 10, width: 4, height: 20, class: 'n'}, svg);
     el('rect', {x: 22, y: top + 10, width: 4, height: 20, class: 'n'}, svg);
     if (o.timesig) {
-      el('text', {x: 52, y: top + 18, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800}, svg).textContent = '4';
-      el('text', {x: 52, y: top + 38, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800}, svg).textContent = '4';
+      const tx = o.big ? 44 : 52;
+      el('text', {x: tx, y: top + 18, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800}, svg).textContent = '4';
+      el('text', {x: tx, y: top + 38, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800}, svg).textContent = '4';
     }
   }
   if (o.tempo) {
-    el('ellipse', {cx: 20, cy: 20, rx: 5.2, ry: 3.9, transform: 'rotate(-20 20 20)', class: 'n'}, svg);
-    el('line', {x1: 24.7, x2: 24.7, y1: 19, y2: 4, class: 'st', 'stroke-width': 1.3}, svg);
-    el('text', {x: 32, y: 25, 'font-size': 15, 'font-weight': 700}, svg).textContent = '= ' + o.tempo;
+    const dx = o.big ? -12 : 0;               /* no celular, mais à esquerda para não encostar no acento da 1ª nota */
+    el('ellipse', {cx: 20 + dx, cy: 20, rx: 5.2, ry: 3.9, transform: 'rotate(-20 ' + (20 + dx) + ' 20)', class: 'n'}, svg);
+    el('line', {x1: 24.7 + dx, x2: 24.7 + dx, y1: 19, y2: 4, class: 'st', 'stroke-width': 1.3}, svg);
+    el('text', {x: 32 + dx, y: 25, 'font-size': 15, 'font-weight': 700}, svg).textContent = '= ' + o.tempo;
   }
   const gs = [];
   let i = o.idx0 || 0;
   for (let b = 0; b < bars; b++) {
     const x0 = L + b * barW + 12;
-    if (o.firstBar) el('text', {x: L + b * barW + 2, y: top - 6, class: 'bn'}, svg).textContent = String(o.firstBar + b);
+    if (o.firstBar && !b0) el('text', {x: L + b * barW + 2, y: top - 6, class: 'bn'}, svg).textContent = String(o.firstBar + b);
     for (let bt = 0; bt < beats; bt++) {
       const gx = x0 + bt * beatW, step = (beatW - 18) / sub, xs = [];
       for (let s = 0; s < sub; s++) {
@@ -43,7 +47,7 @@ function drawLine(svg, sub, bars, o) {
           el('circle', {cx: x + 2, cy: top + 13, r: 2.4, class: 'n'}, g);
           el('path', {d: 'M' + (x + 4.4) + ' ' + (top + 12) + 'L' + (x - .5) + ' ' + (top + 30), class: 'st', 'stroke-width': 1.4, fill: 'none'}, g);
           if (sub === 4) el('circle', {cx: x, cy: top + 20, r: 2.4, class: 'n'}, g);
-          el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
+          el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][((b0 + bt) * sub + s) % (4 * sub)];
           gs.push(g); i++; continue;
         }
         el('ellipse', {cx: x, cy: y, rx: 6.2, ry: 4.6, transform: 'rotate(-20 ' + x + ' ' + y + ')', class: 'n'}, g);
@@ -51,9 +55,9 @@ function drawLine(svg, sub, bars, o) {
         const ac = o.acc ? o.acc(i) : null;
         const ay = sub === 3 ? top - 44 : top - 37;
         if (ac) el('path', {d: 'M' + (x - 4.5) + ' ' + ay + 'L' + (x + 5.5) + ' ' + (ay + 4.5) + 'L' + (x - 4.5) + ' ' + (ay + 9), class: 'acc', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
-        const lt = el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': ac === false ? 12 : 14, 'font-weight': ac ? 800 : 700}, g);
+        const lt = el('text', {x: x, y: top + 66, 'text-anchor': 'middle', 'font-size': o.big ? 18 : ac === false ? 12 : 14, 'font-weight': ac ? 800 : ac === false && o.big ? 600 : 700}, g);
         lt.textContent = hand; if (ac) lt.setAttribute('class', 'hacc'); else if (ac === false) lt.setAttribute('class', 'htap');
-        el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][(bt * sub + s) % (4 * sub)];
+        el('text', {x: x, y: top + 84, 'text-anchor': 'middle', class: 'cnt'}, g).textContent = COUNT[sub][((b0 + bt) * sub + s) % (4 * sub)];
         gs.push(g); xs.push(x + 5.6); i++;
       }
       if (xs.length >= 2) {
@@ -66,11 +70,79 @@ function drawLine(svg, sub, bars, o) {
     }
     if (o.compact) continue;
     const bx = L + (b + 1) * barW;
+    if (b === bars - 1 && o.noEnd) continue;            /* linha termina no meio do compasso: sem barra */
     if (b === bars - 1 && o.final) { el('line', {x1: bx - 6, x2: bx - 6, y1: top, y2: top + 40, class: 'st', 'stroke-width': 1.2}, svg); el('rect', {x: bx - 3, y: top, width: 4, height: 40, class: 'n'}, svg); }
     else el('line', {x1: bx, x2: bx, y1: top, y2: top + 40, class: 'st', 'stroke-width': 1.2}, svg);
   }
   return gs;
 }
+/* ---------- partitura no celular: linhas curtas e legíveis ----------
+   Abaixo de 768 px, cada linha tem 4, 2 ou 1 tempo, o maior que couber com escala >= 0,8
+   (pauta >= 8 px entre linhas, letras D/E >= 14 px, contagem >= 12 px). No desktop: 2 compassos por linha, como antes. */
+const MQ = window.matchMedia('(max-width: 767px)');
+const MIN_SCALE = .8;
+const lineW = (sub, beats, timesig) => (timesig ? 58 : 32) + beats * BEATW[sub] + 16 + 8;
+function beatsPerLine(sub, avail) {
+  if (!MQ.matches) return 0;
+  for (const b of [4, 2, 1]) if (lineW(sub, b, true) * MIN_SCALE <= avail) return b;
+  return 1;
+}
+/* descrição de cada linha da partitura: compassos, tempo inicial, índice da 1ª nota, barras */
+function lineSpecs(sub, bars, avail) {
+  const bpl = beatsPerLine(sub, avail), out = [];
+  if (!bpl) {
+    const n = Math.ceil(bars / 2);
+    for (let l = 0; l < n; l++) out.push({bars: Math.min(2, bars - l * 2), slots: 2, firstBar: l * 2 + 1, idx0: l * 2 * 4 * sub, final: l === n - 1, first: l === 0});
+    return {lines: out, perLine: 2 * 4 * sub, big: false};
+  }
+  const n = bars * 4 / bpl;
+  for (let l = 0; l < n; l++) {
+    const beat0 = (l * bpl) % 4;
+    out.push({bars: 1, beats: bpl, slots: 1, beat0, firstBar: Math.floor(l * bpl / 4) + 1, idx0: l * bpl * sub, final: l === n - 1, noEnd: (beat0 + bpl) % 4 !== 0 && l !== n - 1, big: true, first: l === 0});
+  }
+  return {lines: out, perLine: bpl * sub, big: true};
+}
+/* tamanho máximo na tela: não deixa a linha curta crescer demais */
+function capWidth(svg, sub, spec) { svg.style.maxWidth = spec.big ? Math.round(lineW(sub, spec.beats, spec.timesig) * 1.15) + 'px' : ''; }
+const availOf = box => {
+  if (!box || !box.clientWidth) return Math.max(240, window.innerWidth - 70);
+  const cs = getComputedStyle(box);                 /* largura útil: sem o padding do cartão */
+  return box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+};
+/* exemplos fixos ("A partitura da caixa", "O acento na partitura"...): no celular viram várias linhas */
+function drawFixed(svg, sub, bars, o) {
+  let wrap = svg.nextElementSibling && svg.nextElementSibling.classList.contains('scoresplit') ? svg.nextElementSibling : null;
+  const L = lineSpecs(sub, bars, availOf(svg.parentNode));
+  if (!L.big || (L.lines.length === 1)) {
+    if (wrap) wrap.remove();
+    svg.style.display = '';
+    const sp = L.lines[0];
+    drawLine(svg, sub, bars, L.big ? Object.assign({}, o, sp, {timesig: o.timesig, tempo: o.tempo}) : o);
+    return;
+  }
+  if (!wrap) { wrap = document.createElement('div'); wrap.className = 'scoresplit'; wrap.setAttribute('role', 'img'); svg.after(wrap); }
+  wrap.setAttribute('aria-label', svg.getAttribute('aria-label') || 'Partitura');
+  wrap.innerHTML = ''; svg.style.display = 'none';
+  L.lines.forEach((sp, l) => {
+    const s2 = document.createElementNS(NS, 'svg'); s2.setAttribute('class', 'score'); s2.setAttribute('aria-hidden', 'true'); wrap.appendChild(s2);
+    const spec = Object.assign({}, o, sp, {timesig: l === 0 && o.timesig, tempo: l === 0 ? o.tempo : null, final: sp.final && o.final});
+    drawLine(s2, sub, 1, spec); capWidth(s2, sub, spec);
+  });
+}
+/* redesenhar quando a tela cruza 768 px */
+const relayout = [];
+function onLayout(fn) { relayout.push(fn); }
+(MQ.addEventListener ? MQ.addEventListener.bind(MQ, 'change') : MQ.addListener.bind(MQ))(() => relayout.forEach(f => f()));
+
+/* "Ajustes" do exercício: no celular os controles ficam recolhidos; no desktop o botão não aparece */
+let adjN = 0;
+function adjust(card, ctl) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'adjbtn btn ghost';
+  ctl.id = 'adj' + (++adjN); b.setAttribute('aria-controls', ctl.id); b.setAttribute('aria-expanded', 'false');
+  b.addEventListener('click', () => { const on = !card.classList.contains('adj-open'); card.classList.toggle('adj-open', on); b.setAttribute('aria-expanded', String(on)); });
+  return {btn: b, setBpm: v => { b.textContent = 'Ajustes · ' + v + ' BPM'; }};
+}
+
 function mkSvg(label) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'score'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); return s; }
 
 /* um controle numérico com − e + */
@@ -125,7 +197,7 @@ function tick() {
     for (let i = 0; i < c.ev.length; i++) { if (h >= c.ev[i].t - .03) idx = i; else break; }
     if (idx !== c.last) {
       if (c.last >= 0 && c.ev[c.last].g) c.ev[c.last].g.classList.remove('now');
-      if (idx >= 0 && c.mode === 'ouvir' && c.ev[idx].g) c.ev[idx].g.classList.add('now');
+      if (idx >= 0 && c.ev[idx].g && (c.mode === 'ouvir' || c.mode === 'junto')) c.ev[idx].g.classList.add('now');   /* cursor: a nota que está tocando */
       if (c.lights && idx >= 0) {
         const hd = c.ev[idx].hand;
         $('a-hE').classList.toggle('on', hd === 'E'); $('a-hD').classList.toggle('on', hd === 'D');
@@ -172,7 +244,8 @@ function buildExercise(def, k) {
   card.innerHTML = '<h3></h3><p class="muted small"></p>';
   card.querySelector('h3').textContent = def.title; card.querySelector('p').textContent = def.txt;
   const ctl = document.createElement('div'); ctl.className = 'ctl';
-  ctl.appendChild(stepper('Andamento', 'BPM', st.bpm, 30, 200, 5, v => { st.bpm = v; stop(); render(); }));
+  const adj = adjust(card, ctl); adj.setBpm(st.bpm);
+  ctl.appendChild(stepper('Andamento', 'BPM', st.bpm, 30, 200, 5, v => { st.bpm = v; adj.setBpm(v); stop(); render(); }));
   ctl.appendChild(stepper('Duração', 'comp.', st.bars, 1, 32, 1, v => { st.bars = v; stop(); render(); }));
   const segF = document.createElement('div'); segF.className = 'field';
   segF.innerHTML = '<span>Partitura</span><div class="seg" role="radiogroup" aria-label="Como mostrar a partitura">' +
@@ -186,7 +259,7 @@ function buildExercise(def, k) {
   segH.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { if (r.checked) { st.first = r.value; stop(); render(); } }));
   ctl.appendChild(segH);
   ctl.appendChild(segF);
-  card.appendChild(ctl);
+  card.append(adj.btn, ctl);
   const box = document.createElement('div'); box.className = 'scorebox'; card.appendChild(box);
   const row = document.createElement('div'); row.className = 'row';
   const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn light'; b1.textContent = 'Ouvir';
@@ -198,47 +271,48 @@ function buildExercise(def, k) {
   const showBest = () => { const v = (BB.S.aulaBest || {})[k]; best.textContent = v ? 'Seu melhor resultado: ' + v + '% no tempo e com a mão certa.' : ''; };
   showBest();
 
-  let lines = [], gsAll = [], shownBlock = -1;
-  const nLines = () => Math.ceil(st.bars / 2);
+  let lines = [], gsAll = [], shownBlock = -1, LS = null;
+  const optsOf = (sp, l) => Object.assign({}, sp, {first: st.first, timesig: l === 0 || st.mode === 'over', tempo: l === 0 || st.mode === 'over' ? st.bpm : null});
   function render() {
     box.innerHTML = ''; lines = []; gsAll = []; shownBlock = -1;
+    LS = lineSpecs(def.sub, st.bars, availOf(box));
     if (st.mode === 'extend') {
-      for (let l = 0; l < nLines(); l++) {
-        const svg = mkSvg(def.title + ', compassos ' + (l * 2 + 1) + ' a ' + Math.min(st.bars, l * 2 + 2));
+      LS.lines.forEach((sp, l) => {
+        const svg = mkSvg(def.title + ', linha ' + (l + 1) + ' de ' + LS.lines.length + (sp.beat0 ? '' : ', compasso ' + sp.firstBar));
         box.appendChild(svg); lines.push(svg);
-        const bars = Math.min(2, st.bars - l * 2);
-        gsAll = gsAll.concat(drawLine(svg, def.sub, bars, {slots: 2, first: st.first, timesig: l === 0, tempo: l === 0 ? st.bpm : null, firstBar: l * 2 + 1, final: l === nLines() - 1, idx0: l * 2 * 4 * def.sub}));
-      }
+        const o = optsOf(sp, l); gsAll = gsAll.concat(drawLine(svg, def.sub, sp.bars, o)); capWidth(svg, def.sub, o);
+      });
     } else {
       const svg = mkSvg(def.title); box.appendChild(svg); lines.push(svg);
       drawBlock(0);
     }
   }
   function drawBlock(blk) {
-    const svg = lines[0], bars = Math.min(2, st.bars - blk * 2), per = 4 * def.sub;
-    const gs = drawLine(svg, def.sub, bars, {slots: 2, first: st.first, timesig: true, tempo: st.bpm, firstBar: blk * 2 + 1, final: blk === nLines() - 1, idx0: blk * 2 * per});
+    const sp = LS.lines[blk], o = optsOf(sp, blk);
+    const gs = drawLine(lines[0], def.sub, sp.bars, o); capWidth(lines[0], def.sub, o);
     shownBlock = blk;
     return gs;
   }
   function eventsFor() {
     const n = st.bars * 4 * def.sub, per = 4 * def.sub;
     const o = st.first === 'D' ? 'E' : 'D';
-    return Array.from({length: n}, (_, i) => ({hand: i % 2 === 0 ? st.first : o, bar: Math.floor(i / per), g: null, res: null}));
+    return Array.from({length: n}, (_, i) => ({slot: i, hand: i % 2 === 0 ? st.first : o, bar: Math.floor(i / per), g: null, res: null}));
   }
   function bind(ev) {
     if (st.mode === 'extend') { ev.forEach((e, i) => { e.g = gsAll[i]; e.g.setAttribute('class', ''); }); }
     else { const gs = drawBlock(0); ev.forEach((e, i) => { e.g = i < gs.length ? gs[i] : null; }); }
   }
+  /* acompanha a linha que está tocando; rola só quando ela sai da área visível (acima dos pads fixos) */
   function follow(ev) {
     let line = -1;
     return h => {
       const c = cur; if (!c) return;
       const ahead = h + c.beat * .5;
       let i = 0; while (i < ev.length - 1 && ev[i + 1].t <= ahead) i++;
-      const blk = Math.floor(ev[i].bar / 2);
+      const blk = Math.floor(ev[i].slot / LS.perLine);
       if (st.mode === 'over') {
         if (blk !== shownBlock && h >= c.t0 - c.beat) {
-          const gs = drawBlock(blk), per = 4 * def.sub, base = blk * 2 * per;
+          const gs = drawBlock(blk), base = blk * LS.perLine;
           ev.forEach(e => { e.g = null; });
           gs.forEach((g, j) => { const e = ev[base + j]; if (e) { e.g = g; if (e.res) g.classList.add(e.res); } });
         }
@@ -258,7 +332,7 @@ function buildExercise(def, k) {
   function run(mode) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? 'Ouvindo… a nota que soa acende.' : 'Contagem de 4 cliques, depois toque com F e J.';
-    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); }
+    const toTop = () => { if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); } };
     start(ev, {bpm: st.bpm, sub: def.sub, mode, onTime: follow(ev), done: res => {
       clearLines();
       if (!res) { out.textContent = ''; return; }
@@ -273,17 +347,20 @@ function buildExercise(def, k) {
       if ([0, 1, 2].every(j => (B[j] || 0) >= 80)) BB.S.done.aula = true;
       BB.save(); showBest();
     }});
+    toTop();   /* depois do start: já conta a altura dos pads fixos */
   }
   b1.addEventListener('click', () => { b1.blur(); run('ouvir'); });
   b2.addEventListener('click', () => { b2.blur(); run('junto'); });
   b3.addEventListener('click', () => stop());
   render();
+  onLayout(() => { stop(); render(); });
   return card;
 }
 
-window.BBScore = {drawLine, stepper, mkSvg, COUNT};
+window.BBScore = {drawLine, stepper, mkSvg, COUNT, lineSpecs, drawFixed, capWidth, availOf, onLayout, adjust};
 BB.init('aula', () => {
-  drawLine($('a-anat'), 1, 1, {timesig: true, tempo: 60, final: true});
+  const anat = () => drawFixed($('a-anat'), 1, 1, {timesig: true, tempo: 60, final: true});
+  anat(); onLayout(anat);
   drawLine($('a-map'), 4, 1, {beats: 1, compact: true});
   EX.forEach((d, k) => $('a-exs').appendChild(buildExercise(d, k)));
   const demos = document.querySelectorAll('[data-demo]');
