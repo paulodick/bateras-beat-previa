@@ -31,8 +31,8 @@ function startRun(isProva) {
     if (base) { const ch = CH[bar % 2]; if (inBar % 2 === 0) BB.tone(ch[0], t, .28, 'triangle', .38); else ch[1].forEach(f => BB.tone(f, t, .14, 'triangle', .07)); }
   }
   BB.click(t0 + BARS * 4 * beat, true); if (base) BB.tone(98, t0 + BARS * 4 * beat, .6, 'triangle', .38);
-  run = {mic, micForce: !!BB.S.mic.accThr, bpm, isProva, beat, t0, tEnd: t0 + BARS * 4 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
-  mode = 'run'; fx = []; BB.hideResult(stage);
+  run = {mic, micForce: !!BB.S.mic.accThr, bpm, isProva, beat, t0, tEnd: t0 + BARS * 4 * beat, mute, notes, extra: 0, extras: [], combo: 0, best: 0, score: 0};
+  BB.curRun = run; mode = 'run'; fx = []; if (window.BBChart) BBChart.clear(stage); BB.hideResult(stage);
   $('h-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a ' + PROVA + ' BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + (BB.touch ? ' Para cancelar, toque em Parar.' : ' Esc cancela.') + '</p>';
   ui(); BB.showStage(stage);
 }
@@ -79,9 +79,9 @@ function onHit(hand, tRaw, vel, acc) {
   const t = tRaw - lat();
   let best = null, bd = 1;
   for (const n of run.notes) { if (n.res) continue; const d = t - n.t; if (Math.abs(d) < Math.abs(bd) && Math.abs(d) <= .12) { best = n; bd = d; } if (n.t > t + .12) break; }
-  if (!best) { run.extra++; run.combo = 0; pop('Toque a mais', hand || 'D', '#ff4d5e'); return; }
+  if (!best) { run.extra++; run.extras.push({t, hand: hand || null, vel: vel || null}); run.combo = 0; pop('Toque a mais', hand || 'D', '#ff4d5e'); return; }
   if (!hand) { hand = best.hand; flash[hand === 'E' ? 0 : 1] = performance.now(); }
-  const ms = bd * 1000; best.err = ms; if (vel) best.vel = vel;
+  const ms = bd * 1000; best.err = ms; best.played = hand; if (vel) best.vel = vel;
   if (best.hand !== hand) { best.res = 'troca'; run.combo = 0; pop('Mão trocada', hand, '#ffb020'); return; }
   const a = Math.abs(ms);
   best.res = BB.judgeMs(a);
@@ -180,6 +180,7 @@ function finishRun() {
   const p2 = document.createElement('p'); p2.className = 'note'; p2.textContent = next; res.appendChild(p2);
   if (r.mic) { const pm = document.createElement('p'); pm.className = 'note'; pm.textContent = 'Modo microfone: a mão não é avaliada (o microfone não sabe qual mão tocou), então não há "mão trocada".' + (naoOuvi ? ' ' + naoOuvi + ' toque(s) eu não ouvi com certeza e ficaram fora da conta.' : ''); res.appendChild(pm); }
   const p3 = document.createElement('p'); p3.className = 'note'; p3.textContent = 'Critério de tempo: Perfeito até ' + BB.TIMING.perfeito + ' ms e Bom até ' + BB.TIMING.bom + ' ms de diferença; acima disso, Fora do tempo.'; res.appendChild(p3);
+  if (window.BBChart) BBChart.place(stage, r, res);   /* gráfico dos toques, embaixo da pista */
   const isProva = r.isProva;
   BB.resultCard(stage, {ok, head, stars, score: r.score, tip, next, retry: () => startRun(isProva), details: res});
   BB.lastRun = r;                       /* última passada (gráfico de detalhes e testes) */
