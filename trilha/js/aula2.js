@@ -150,7 +150,7 @@ function buildExercise(def, k) {
         if (svg) {
           svg.classList.add('line-on');
           const r = svg.getBoundingClientRect();
-          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
+          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: BB.reduced ? 'auto' : 'smooth'});
         }
       }
     };
@@ -158,7 +158,7 @@ function buildExercise(def, k) {
   function run(mode) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: R e U.' : 'Contagem de 4 cliques, depois toque com F e J.');
-    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: 'smooth'}); }
+    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); }
     start(ev, {bpm: st.bpm, sub, dyn, mode, slots: st.bars * per, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));
       if (!res || mode === 'ouvir') { out.textContent = ''; return; }

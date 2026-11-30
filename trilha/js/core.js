@@ -59,7 +59,7 @@ window.BB = (() => {
 
   /* rotas */
   const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4', 'aula5', 'game5', 'aula6', 'game6'], inits = {}, inited = {}, handlers = {};
-  let route = null;
+  let route = null, booted = false;
   const init = (r, fn) => { inits[r] = fn; };
   const on = (r, h) => { handlers[r] = h; };
   const call = (r, k, ...a) => { const h = handlers[r]; if (h && h[k]) return h[k](...a); };
@@ -75,6 +75,11 @@ window.BB = (() => {
     call(r, 'enter');
     refreshTop();
     window.scrollTo(0, 0);
+    const cur = FLAT.find(x => x.r === r);
+    if (cur) document.title = (cur.k === 'Postura' || cur.k === 'Desafio' ? cur.t : cur.lab + ' · ' + cur.t) + ' — BeatMaster';
+    /* leva o foco ao título do passo (menos na abertura da página) */
+    const h1 = document.querySelector('[data-route="' + r + '"] h1');
+    if (h1 && booted && !document.querySelector('dialog[open]')) { h1.setAttribute('tabindex', '-1'); h1.focus({preventScroll: true}); }
   }
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 
@@ -208,7 +213,7 @@ window.BB = (() => {
       const P = $id('navPrev'), N = $id('navNext');
       P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + pv.lab + ' · ' + pv.t : '';
       N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + nx.lab + ' · ' + nx.t : '';
-      const sec = document.querySelector('main[data-route="' + route + '"] .hero .kicker');
+      const sec = document.querySelector('[data-route="' + route + '"] .hero .kicker');
       if (sec) sec.textContent = /Módulo/.test(cur.t) ? cur.t : modT + ' · ' + cur.lab;
     }
     const nDone = FLAT.filter(x => isDone(x.r)).length, pct = Math.round(100 * nDone / FLAT.length);
@@ -217,6 +222,8 @@ window.BB = (() => {
     if ($id('drawer') && !$id('drawer').hidden) buildDrawer();
     const c = $id('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
+    const ci = $id('calIcon');
+    if (ci) { ci.classList.toggle('ok', S.lat !== null); ci.setAttribute('aria-label', 'Calibração do atraso: ' + (S.lat === null ? 'não calibrado' : 'calibrado, ' + S.lat + ' milissegundos') + '. Abrir a calibração'); ci.title = S.lat === null ? 'Não calibrado: toque para calibrar' : 'Calibrado (' + S.lat + ' ms): toque para calibrar de novo'; }
     const m = $id('chipMidi');
     if (m) { m.textContent = midi.names.length ? 'MIDI: ' + midi.names[0] : 'Conectar MIDI'; m.classList.toggle('on', midi.names.length > 0); }
   }
@@ -224,7 +231,8 @@ window.BB = (() => {
     const m = $id('chipMidi');
     if (m) m.addEventListener('click', async () => { const msg = await connectMidi(); if (msg) m.title = msg; m.textContent = msg ? 'MIDI indisponível' : m.textContent; refreshTop(); });
     const c = $id('chipLat');
-    if (c) c.addEventListener('click', () => { location.hash = 'game'; });
+    if (c) c.addEventListener('click', openCalib);
+    if ($id('calIcon')) $id('calIcon').addEventListener('click', openCalib);
     if ($id('navOpen')) {
       $id('navOpen').addEventListener('click', openDrawer);
       $id('navClose').addEventListener('click', closeDrawer);
@@ -402,6 +410,14 @@ window.BB = (() => {
     m.hidden = !!done;
   }
 
+  /* abre a calibração: na Prática atual ou, fora delas, na Prática 1 */
+  const PRACT = {game: 'g', game2: 'h', game3: 'i', marco: 'm', game4: 'q', game5: 'u', game6: 'w'};
+  function openCalib() {
+    const r = PRACT[route] ? route : 'game';
+    if (r !== route) { history.pushState(null, '', '#' + r); show(r); }
+    const b = $id(PRACT[r] + '-calb'); if (b && !b.disabled) b.click();
+  }
+
   /* boas-vindas: só no primeiro acesso; reabre pelo menu ("Como funciona o curso") */
   function welcome() {
     const d = $id('welcome'); if (!d || d.open) return;
@@ -412,7 +428,7 @@ window.BB = (() => {
     d.showModal();
   }
   function boot() {
-    show(location.hash.slice(1) || 'postura');
+    show(location.hash.slice(1) || 'postura'); booted = true;
     if (fresh && !S.welcomed) welcome();
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
   }

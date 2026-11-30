@@ -1,7 +1,8 @@
 /* Passo 1: corpo em 3D — baterista realista (modelo com esqueleto) no banco e no pad, com ajustes e retorno de certo ou errado */
 window.BBCorpo = (function () {
 const $ = id => document.getElementById(id);
-const S = {seat: 52, padH: 69, padX: 58, mode: 'sentado', tense: false, play: true};
+/* com "reduzir movimento" ligado no aparelho, o boneco começa parado */
+const S = {seat: 52, padH: 69, padX: 58, mode: 'sentado', tense: false, play: !window.matchMedia('(prefers-reduced-motion: reduce)').matches};
 const IDEAL = {seat: 52, padH: 69, padX: 58};
 
 function start() {
@@ -287,15 +288,16 @@ function start() {
     goView(m);
   }
   function bindRange(id, k, unit) {
-    const r = $(id), o = $(id + 'O'), show = () => { o.textContent = S[k] + ' ' + unit; };
+    const r = $(id), o = $(id + 'O'), show = () => { o.textContent = S[k] + ' ' + unit; r.setAttribute('aria-valuetext', S[k] + ' centímetros'); };
     r.value = S[k]; show(); r.addEventListener('input', () => { S[k] = +r.value; show(); });
     return () => { r.value = S[k]; show(); };
   }
   const resets = [bindRange('c-seat', 'seat', 'cm'), bindRange('c-padH', 'padH', 'cm'), bindRange('c-padX', 'padX', 'cm')];
   $('c-reset').addEventListener('click', () => { Object.assign(S, IDEAL); resets.forEach(f => f()); });
   document.querySelectorAll('input[name=c-tense]').forEach(r => r.addEventListener('change', () => { if (r.checked) S.tense = r.value === 'tenso'; }));
+  $('c-play').checked = S.play;
   $('c-play').addEventListener('change', e => { S.play = e.target.checked; });
-  $('c-hand').addEventListener('click', () => { $('p-fig').scrollIntoView({behavior: 'smooth', block: 'center'}); });
+  $('c-hand').addEventListener('click', () => { $('p-fig').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'}); });
   document.querySelectorAll('#c-tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
 
   new ResizeObserver(() => { const w = fig.clientWidth, h = fig.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }).observe(fig);

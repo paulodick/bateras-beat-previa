@@ -80,6 +80,7 @@ function stepper(label, unit, val, min, max, step, onChange) {
   const box = document.createElement('div'); box.className = 'stepper';
   const minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', 'Diminuir ' + label.toLowerCase());
   const inp = document.createElement('input'); inp.type = 'number'; inp.min = min; inp.max = max; inp.step = 1; inp.value = val; inp.inputMode = 'numeric';
+  inp.setAttribute('aria-label', label + ' em ' + (unit === 'comp.' ? 'compassos' : unit));
   const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+'; plus.setAttribute('aria-label', 'Aumentar ' + label.toLowerCase());
   const u = document.createElement('em'); u.textContent = unit;
   box.append(minus, inp, u, plus); f.appendChild(box);
@@ -248,7 +249,7 @@ function buildExercise(def, k) {
         if (svg) {
           svg.classList.add('line-on');
           const r = svg.getBoundingClientRect();
-          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: 'smooth'});
+          if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - window.innerHeight * .3, behavior: BB.reduced ? 'auto' : 'smooth'});
         }
       }
     };
@@ -257,7 +258,7 @@ function buildExercise(def, k) {
   function run(mode) {
     const ev = eventsFor(); bind(ev);
     out.textContent = mode === 'ouvir' ? 'Ouvindo… a nota que soa acende.' : 'Contagem de 4 cliques, depois toque com F e J.';
-    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: 'smooth'}); }
+    if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); }
     start(ev, {bpm: st.bpm, sub: def.sub, mode, onTime: follow(ev), done: res => {
       clearLines();
       if (!res) { out.textContent = ''; return; }

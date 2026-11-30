@@ -38,7 +38,8 @@ ol,ul{padding-left:22px;margin:0 0 12px}li{margin-bottom:6px}
 /* botões */
 button{font:600 15px Inter,sans-serif;cursor:pointer;color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1:focus{outline:none}h1:focus-visible{outline:2px dashed var(--gold);outline-offset:4px}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--s2)}
 .btn.cta{background:var(--cta);border-color:var(--cta);color:#fff}
 .btn.ghost{background:transparent}
@@ -61,7 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg span{display:block;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}
-.seg input:focus-visible+span{outline:3px solid var(--red)}
+.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:1px}
 
 /* partitura */
 .scorebox{display:grid;gap:4px;margin-top:6px}
@@ -273,3 +274,23 @@ body.noscroll{overflow:hidden}
 .wel .row{justify-content:flex-start;gap:12px 18px}
 .welskip{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;font-size:15px;text-underline-offset:3px}
 .dhow{width:100%;margin-top:18px}
+/* ---------- acessibilidade: áreas de toque de 44 x 44 px no mínimo ---------- */
+.chip{min-height:44px}
+.cams button{min-height:44px;padding:0 14px}
+.tg{min-height:44px}
+.seg{padding:0}.seg label{display:flex}
+.seg span{min-height:44px;display:flex;align-items:center}
+.steps button{min-height:44px}
+.stepper button{width:44px;height:44px}.stepper input{height:44px}
+.dstep{min-height:44px}
+select{min-height:44px}
+details summary{min-height:44px;display:flex;align-items:center}
+.check .tg{width:100%}
+/* cabeçalho: contador "3/14" e status da calibração também no celular */
+.calicon{display:none;position:relative;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--s1);color:var(--muted);padding:0}
+.calicon svg{width:22px;height:22px}
+.calicon i{position:absolute;right:6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--s1)}
+.calicon.ok{color:var(--ink)}.calicon.ok i{background:var(--ok)}
+@media(max-width:760px){.stepnav .count{display:block;min-width:40px;font-size:12px}.top .wrap{gap:8px}}
+@media(max-width:640px){.calicon{display:grid}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -302,8 +302,9 @@ BB.init(cfg.route, () => {
   $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
   BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
   $('h-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('h-midiInfo').textContent = msg; });
-  if ($('h-accR')) { $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel;
-    $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; BB.save(); }); }
+  if ($('h-accR')) { const vt = () => $('h-accR').setAttribute('aria-valuetext', 'força ' + BB.S.accVel + ' de 127');
+    $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel; vt();
+    $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; vt(); BB.save(); }); }
   BB.midi.listeners.push(midiPanel); midiPanel({});
   BB.bindPads($('h-pL'), $('h-pR'), $('h-pLf'), $('h-pRf'));
   showCal(); ui();

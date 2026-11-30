@@ -58,7 +58,7 @@ function showCal() {
   if (S.lat > 120) m += ' Está alto: se o fone for Bluetooth, troque por um com fio.';
   else if (S.calSpread > 45) m += ' Seus toques variaram bastante: repita com calma.';
   $('g-cal').textContent = m; $('g-cal').className = S.lat > 120 || S.calSpread > 45 ? 'calib warn' : 'calib';
-  $('g-latR').value = S.lat; $('g-latO').textContent = S.lat + ' ms';
+  $('g-latR').value = S.lat; $('g-latO').textContent = S.lat + ' ms'; $('g-latR').setAttribute('aria-valuetext', S.lat + ' milissegundos');
 }
 
 function onHit(hand, tRaw, vel) {
@@ -294,10 +294,11 @@ BB.init('game', () => {
   $('g-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
   BB.bindReset($('g-reset'), 'game', () => { $('g-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
   const S = BB.S;
-  $('g-latR').value = S.lat || 0; $('g-latO').textContent = (S.lat || 0) + ' ms';
-  $('g-visR').value = S.vis || 0; $('g-visO').textContent = (S.vis || 0) + ' ms';
-  $('g-latR').addEventListener('input', e => { BB.S.lat = +e.target.value; $('g-latO').textContent = BB.S.lat + ' ms'; BB.save(); });
-  $('g-visR').addEventListener('input', e => { BB.S.vis = +e.target.value; $('g-visO').textContent = BB.S.vis + ' ms'; BB.save(); });
+  const vt = (id, v) => $(id).setAttribute('aria-valuetext', v + ' milissegundos');
+  $('g-latR').value = S.lat || 0; $('g-latO').textContent = (S.lat || 0) + ' ms'; vt('g-latR', S.lat || 0);
+  $('g-visR').value = S.vis || 0; $('g-visO').textContent = (S.vis || 0) + ' ms'; vt('g-visR', S.vis || 0);
+  $('g-latR').addEventListener('input', e => { BB.S.lat = +e.target.value; $('g-latO').textContent = BB.S.lat + ' ms'; vt('g-latR', BB.S.lat); BB.save(); });
+  $('g-visR').addEventListener('input', e => { BB.S.vis = +e.target.value; $('g-visO').textContent = BB.S.vis + ' ms'; vt('g-visR', BB.S.vis); BB.save(); });
   $('g-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('g-midiInfo').textContent = msg; });
   $('g-midiMode').value = S.midiMode || 'one';
   $('g-learn').hidden = $('g-midiMode').value !== 'two';

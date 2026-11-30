@@ -266,10 +266,9 @@ if (!window.THREE || !THREE.OrbitControls) {
   function setPlaying(p) { playing = p; playBtn.textContent = p ? 'Pausar' : 'Tocar'; }
   setPlaying(playing);
   playBtn.addEventListener('click', () => setPlaying(!playing));
-  $('p-spd').addEventListener('input', e => {
-    speed = +e.target.value;
-    $('p-spdO').textContent = speed.toLocaleString('pt-BR', {maximumFractionDigits: 2}) + '×';
-  });
+  const spdTxt = () => { const t = speed.toLocaleString('pt-BR', {maximumFractionDigits: 2}); $('p-spdO').textContent = t + '×'; $('p-spd').setAttribute('aria-valuetext', t + ' vezes a velocidade normal'); };
+  spdTxt();
+  $('p-spd').addEventListener('input', e => { speed = +e.target.value; spdTxt(); });
   document.querySelectorAll('input[name=grip]').forEach(r => r.addEventListener('change', () => { if (r.checked) { applyGrip(r.value); goView(view); } }));
   $('p-tFul').addEventListener('change', e => { fulcrum.visible = e.target.checked; });
   $('p-tBack').addEventListener('change', e => { showBack = e.target.checked; });
