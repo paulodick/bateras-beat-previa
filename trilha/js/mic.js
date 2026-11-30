@@ -16,11 +16,15 @@ window.BBMic = (() => {
   const velOf = peak => Math.max(1, Math.min(127, Math.round(127 * Math.sqrt(Math.min(1, peak / .5)))));
   /* tempo para o motor: o motor desconta S.lat dos toques; o microfone tem o atraso próprio (S.latMic) */
   const tFor = c => (raw ? c : c - (BB.S.latMic || 0) / 1000 + (BB.S.lat || 0) / 1000);
-  /* alto-falante: ataque na janela de um clique e sem passar claramente do nível do clique = é o clique, não o pad */
-  function isClickLeak(c, peak) {
-    const m = M(); if (m.out !== 'alto' || !m.clickLvl) return false;
-    const d = (m.clickDelay || 0) / 1000;
-    return BB.clickLog.some(k => Math.abs(c - (k + d)) < .035) && peak < m.clickLvl * 1.8;
+  /* alto-falante: o detector recebe os horários dos cliques agendados (mais o atraso medido) e, na janela de cada um,
+     só aceita ataque claramente acima do nível do clique. Sem medição do clique (ou com fone), nada é enviado. */
+  let sentT = -1, measuring = false, sender = null;
+  function sendClicks() {
+    const m = M(); if (!node || measuring || m.out !== 'alto' || !m.clickLvl) return;
+    const d = (m.clickDelay || 0) / 1000, L = BB.clickLog, A = BB.clickAmp, fresh = [];
+    L.forEach((k, i) => { if (k > sentT) fresh.push({t: k + d, lvl: m.clickLvl * (A[i] || .2) / .2}); });   /* nível de cada clique: o medido vale para o acento */
+    if (!fresh.length) return;
+    sentT = Math.max(...L); node.port.postMessage({clicks: fresh});
   }
   const stats = {doubt: 0, hits: 0}; let lastSure = -1;
   function onMsg(e) {
@@ -30,7 +34,7 @@ window.BBMic = (() => {
     taps.forEach(f => f(d));                          /* observadores (diagnóstico e testes automáticos) */
     if (collector) { collector(d); return; }          /* autoteste, medição do clique ou calibração de força */
     if (d.doubt && d.t - lastSure < .1) return;      /* cauda do toque anterior (mesmo som), não é toque novo */
-    if (d.doubt || isClickLeak(d.t, d.peak)) { stats.doubt++; BB.doubt(tFor(d.t)); return; }
+    if (d.doubt) { stats.doubt++; BB.doubt(tFor(d.t)); return; }
     stats.hits++; lastSure = d.t;
     const thr = M().accThr;
     BB.input(null, tFor(d.t), velOf(d.peak), thr ? d.peak >= thr : false, 'mic');
@@ -52,7 +56,8 @@ window.BBMic = (() => {
     sink = ctx.createGain(); sink.gain.value = 0;      /* saída muda: só para o navegador manter o detector rodando */
     srcNode.connect(node); node.connect(sink); sink.connect(ctx.destination);
     node.port.onmessage = onMsg; node.port.postMessage({sens: M().sens, gap});
-    ctxUsed = ctx; on = true; stats.doubt = stats.hits = 0;
+    ctxUsed = ctx; on = true; stats.doubt = stats.hits = 0; sentT = -1;
+    clearInterval(sender); sender = setInterval(sendClicks, 40);
     stream.getTracks().forEach(t => { t.onended = () => stop(); });
     notify();
   }
@@ -62,6 +67,9 @@ window.BBMic = (() => {
     try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     try { srcNode && srcNode.disconnect(); node && node.disconnect(); sink && sink.disconnect(); } catch (e) {}
     if (node) node.port.onmessage = null;
+    clearInterval(sender); sender = null;
+    /* iPhone: volta a sessão de áudio ao normal, senão o som pode continuar baixo (alto-falante de ligação) */
+    try { if (iOS && navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
     stream = srcNode = node = sink = null; on = false; notify();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
@@ -75,14 +83,16 @@ window.BBMic = (() => {
 
   /* alto-falante: 2 compassos de clique sem tocar, para medir o nível e o atraso do clique no microfone */
   async function measureClick() {
+    measuring = true; if (node) node.port.postMessage({clickReset: true});   /* aqui o clique precisa ser ouvido */
     const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .4, ks = [];
     for (let i = 0; i < 8; i++) { ks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
     const got = await collect((t0 - ctx.currentTime + 8 * beat + .3) * 1000);
     const near = []; got.forEach(d => { const k = ks.find(k => d.t - k > -.01 && d.t - k < .25); if (k !== undefined) near.push(d); });
     const m = M();
-    if (near.length >= 4) { m.clickLvl = Math.max(...near.map(d => d.peak)); m.clickDelay = Math.round(median(near.map(d => (d.t - ks.reduce((b, k) => (Math.abs(d.t - k) < Math.abs(d.t - b) ? k : b), ks[0])) * 1000))); }
+    /* nível do clique acentuado (os outros são proporcionais ao volume de cada um) */
+    if (near.length >= 4) { m.clickLvl = Math.max(...near.map(d => { const i = ks.reduce((b, k, j) => (Math.abs(d.t - k) < Math.abs(d.t - ks[b]) ? j : b), 0); return d.peak * (i % 4 === 0 ? 1 : .2 / .13); })); m.clickDelay = Math.round(median(near.map(d => (d.t - ks.reduce((b, k) => (Math.abs(d.t - k) < Math.abs(d.t - b) ? k : b), ks[0])) * 1000))); }
     else { m.clickLvl = null; m.clickDelay = null; }
-    BB.save(); return near.length;
+    BB.save(); measuring = false; sentT = Math.max(sentT, ...ks); return near.length;
   }
   /* Prática 2: 4 fortes e 4 fracas definem o limiar entre acento e nota fraca deste pad, nesta distância */
   async function calForce(say) {

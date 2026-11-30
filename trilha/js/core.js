@@ -43,7 +43,8 @@ window.BB = (() => {
   }
   /* cliques agendados (relógio do AudioContext): o modo microfone usa para ignorar o clique que vaza do alto-falante */
   const clickLog = [];
-  const click = (t, acc, vol) => { clickLog.push(t); if (clickLog.length > 400) clickLog.splice(0, 200); tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol)); };
+  const clickAmp = [];   /* volume de cada clique (acento mais alto), na mesma ordem */
+  const click = (t, acc, vol) => { const g = (acc ? .2 : .13) * (vol === undefined ? 1 : vol); clickLog.push(t); clickAmp.push(g); if (clickLog.length > 400) { clickLog.splice(0, 200); clickAmp.splice(0, 200); } tone(acc ? 2000 : 1300, t, .04, 'square', (acc ? .2 : .13) * (vol === undefined ? 1 : vol)); };
   /* caixa sintetizada: esteira (ruído), corpo (tom que cai) e ataque */
   let nb = null;
   function snare(t, hand, gain) {
@@ -61,7 +62,7 @@ window.BB = (() => {
       o.connect(e); e.connect(master); o.start(t); o.stop(t + d + .02); live.push(o);
     });
   }
-  function stopAll() { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.length = 0; clickLog.length = 0; }
+  function stopAll() { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.length = 0; clickLog.length = 0; clickAmp.length = 0; }
   /* recria o áudio do zero (iPhone: depois de ligar o microfone o Safari pode baixar o volume ou trocar a saída) */
   function resetAudio() { stopAll(); if (ctx) { try { ctx.close(); } catch (e) {} } ctx = null; master = null; nb = null; return audio(); }
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
@@ -576,5 +577,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
-  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, input: hit, get routeHandlers() { return handlers; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
