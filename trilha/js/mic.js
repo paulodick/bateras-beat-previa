@@ -127,12 +127,11 @@ window.BBMic = (() => {
     return {ok, pct, heard: pairs.length, extra, dynPct, offsetMs: Math.round(off * 1000)};
   }
 
-  /* ---------- painel (ao lado do botão de MIDI) ---------- */
+  /* ---------- painel em "⚙ Ajustes" (o microfone liga pelo assistente "Seu equipamento" e pelo aviso da Prática) ---------- */
   function panel(o) {
-    const $ = id => document.getElementById(o.prefix + '-' + id), anchor = $('midiBtn').parentNode;
+    const $ = id => document.getElementById(o.prefix + '-' + id), anchor = $('micslot');
     const box = document.createElement('div'); box.className = 'micpanel';
     box.innerHTML =
-      '<button type="button" class="btn micbtn">Usar microfone</button>' +
       '<div class="micbox" hidden>' +
       '  <p class="micstat"><span class="micdot" aria-hidden="true"></span><b>Microfone ligado</b> · mão não avaliada no modo microfone</p>' +
       '  <div class="micmeter" role="meter" aria-label="Nível do som no microfone" aria-valuemin="0" aria-valuemax="100"><i class="lvl"></i><i class="thr"></i></div>' +
@@ -140,33 +139,19 @@ window.BBMic = (() => {
       '  <div class="micbtns"><button type="button" class="btn mictest">Testar o microfone</button>' + (o.dyn ? '<button type="button" class="btn micforce">Calibrar força</button>' : '') +
       '  <button type="button" class="linkbtn micoff">Desligar microfone</button></div>' +
       '  <p class="note micmsg" aria-live="polite"></p>' +
-      '</div>' +
-      '<p class="note micerr" aria-live="polite" hidden></p>';
-    anchor.after(box);
+      '</div>';
+    anchor.appendChild(box);
     const q = s => box.querySelector(s), msg = t => { q('.micmsg').textContent = t; };
     const sens = q('.sens');
     const showSens = () => { sens.value = M().sens; q('.sensO').textContent = M().sens; sens.setAttribute('aria-valuetext', 'sensibilidade ' + M().sens + ' de 10'); };
     sens.addEventListener('input', () => { setSens(+sens.value); showSens(); });
-    q('.micbtn').addEventListener('click', async () => {
-      const out = await ask(); if (!out) return;
-      q('.micerr').hidden = true;
-      try { await start(out); msg(note(out)); }
-      catch (err) {
-        stop();
-        const e = q('.micerr'); e.hidden = false;
-        e.textContent = err.name === 'NotAllowedError' || err.name === 'SecurityError'
-          ? 'Você não permitiu o microfone. Para usar, libere o microfone para este site nas configurações do navegador. Enquanto isso, ' + (BB.touch ? 'toque nos pads da tela ou use a bateria MIDI.' : 'use o teclado, os pads da tela ou a bateria MIDI.')
-          : err.name === 'NotFoundError' || err.name === 'OverconstrainedError' ? 'Não encontrei microfone neste aparelho. Você pode continuar ' + (BB.touch ? 'pelos pads da tela ou pela bateria MIDI.' : 'pelo teclado, pelos pads da tela ou pela bateria MIDI.')
-          : 'Este navegador não deixou usar o microfone. Tente o Google Chrome ou o Safari atualizados. Enquanto isso, as outras formas de tocar continuam funcionando.';
-      }
-    });
     q('.micoff').addEventListener('click', () => stop());
     q('.mictest').addEventListener('click', async () => { if (!on || collector) return; q('.mictest').disabled = true; try { o.lastTest = await selfTest(o.pattern(), msg); } finally { q('.mictest').disabled = false; } });
     if (o.dyn) q('.micforce').addEventListener('click', async () => { if (!on || collector) return; q('.micforce').disabled = true; try { await calForce(msg); } finally { q('.micforce').disabled = false; o.refresh(); } });
     const p = {
       sync() {
         const live = on && BB.route === o.route;
-        q('.micbtn').hidden = live; q('.micbox').hidden = !live; showSens();
+        q('.micbox').hidden = !live; showSens();
         if (o.dyn) q('.micforce').textContent = M().accThr ? 'Calibrar força de novo' : 'Calibrar força';
         o.refresh();
       },
@@ -179,31 +164,6 @@ window.BBMic = (() => {
     };
     panels[o.route] = p; p.sync();
     return p;
-  }
-  function note(out) {
-    return out === 'fio' ? 'Ótimo: com fone com fio a precisão é a melhor. Agora calibre o atraso do microfone.'
-      : out === 'bt' ? 'Fone Bluetooth atrasa o som e varia um pouco: a calibração compensa o atraso, mas a precisão é maior com fone com fio.'
-      : 'Sem fone, o clique do alto-falante vaza no microfone: na calibração eu meço esse som para ignorá-lo. A precisão é maior com fone (de preferência com fio).' + (iOS ? ' No iPhone, se o som do app ficar baixo com o microfone ligado, use fone.' : '');
-  }
-  /* aviso de privacidade + "Você está de fone?" antes de pedir a permissão */
-  function ask() {
-    if (window.BBEquip && BBEquip.out) return Promise.resolve(BBEquip.out);   /* já respondido no assistente "Seu equipamento" */
-    return new Promise(res => {
-      let d = document.getElementById('micAsk');
-      if (!d) {
-        d = document.createElement('dialog'); d.id = 'micAsk'; d.className = 'dlg'; d.setAttribute('aria-labelledby', 'micAskT');
-        d.innerHTML = '<h2 id="micAskT">Usar o microfone</h2>' +
-          '<p>Você toca com as baquetas no pad e o app escuta pelo microfone. <b>O som é analisado só no seu aparelho. Nada é gravado nem enviado.</b></p>' +
-          '<p style="color:var(--ink);font-weight:600;margin-bottom:6px">Você está de fone?</p>' +
-          '<div class="micopts"><button type="button" class="btn cta" data-o="fio">Sim, com fio (recomendado)</button><button type="button" class="btn" data-o="bt">Sim, Bluetooth</button><button type="button" class="btn" data-o="alto">Não, alto-falante</button></div>' +
-          '<div class="row"><button type="button" class="linkbtn" data-o="">Cancelar</button></div>';
-        document.body.appendChild(d);
-      }
-      const back = document.activeElement;
-      d.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { d.close(); if (back && back.focus) back.focus(); res(b.dataset.o || null); }; });
-      d.oncancel = e => { e.preventDefault(); d.close(); res(null); };
-      d.showModal(); d.querySelector('[data-o="fio"]').focus();
-    });
   }
 
   return { get lastPeak() { return lastPeak; },

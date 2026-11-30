@@ -339,7 +339,7 @@ window.BB = (() => {
       const sec = L.querySelector(':scope > section'), btns = L.querySelector('.btns');
       if (!sec || !btns) return;
       /* Treino livre: as escolhas (padrão, BPM, duração) sobem junto, antes dos botões */
-      [btns, L.querySelector('.fset')].filter(Boolean).forEach(el => {
+      [L.querySelector('.calib'), btns, L.querySelector('.fset')].filter(Boolean).forEach(el => {   /* o aviso âmbar fica logo abaixo dos botões */
         if (!el._mark) { el._mark = document.createComment('mv'); el.parentNode.insertBefore(el._mark, el); }
         if (mq.matches) { if (el.parentNode !== sec) sec.insertBefore(el, sec.firstChild); }
         else if (el.previousSibling !== el._mark) el._mark.parentNode.insertBefore(el, el._mark.nextSibling);
@@ -504,29 +504,73 @@ window.BB = (() => {
     el.textContent = v >= GOAL ? 'Concluído ✓' : v ? 'Melhor: ' + v + '% · meta ' + GOAL + '%' : 'Ainda não feito · meta ' + GOAL + '%';
   }
 
-  /* ---------- calibração: aviso âmbar antes; depois, só "Calibrado: X ms · Calibrar de novo" ---------- */
-  function calBox(el, recal) {
+  /* ---------- coluna da Prática: o essencial à vista; o resto em "⚙ Ajustes" ----------
+     Aviso âmbar só quando falta algo para tocar (configurar, ligar o microfone, conectar a bateria, calibrar, calibrar a força). */
+  function calBox(el, o) {
+    o = o || {};
+    const e = S.equip, inp = e.input, B = window.BBEquip, micOn = !!(window.BBMic && BBMic.on);
+    const lat = inp === 'mic' ? S.latMic : S.lat;
+    let txt = null, lbl = null, act = null;
+    if (!inp) { txt = 'Antes de tocar, diga como vai tocar e calibre. Leva menos de 1 minuto.'; lbl = 'Configurar'; act = () => B.open(1); }
+    else if (inp === 'mic' && !o.mic) txt = 'O microfone ainda não funciona nesta Prática. ' + (touch ? 'Toque nos pads da tela.' : 'Use o teclado: F e J' + (o.dyn ? ', R e U para os acentos.' : '.'));
+    else if (inp === 'mic' && !micOn) {
+      const er = B.micErr;
+      txt = er === 'NotAllowedError' || er === 'SecurityError' ? 'Você não permitiu o microfone. Libere o microfone para este site nas configurações do navegador.'
+        : er === 'NotFoundError' || er === 'OverconstrainedError' ? 'Não encontrei microfone neste aparelho.' : er ? 'Este navegador não deixou usar o microfone.' : 'Microfone desligado.';
+      lbl = 'Ligar o microfone'; act = () => B.autoMic();
+    }
+    else if (inp === 'midi' && !midi.names.length) { txt = 'Bateria eletrônica não conectada. Confira o cabo USB.'; lbl = 'Conectar'; act = async () => { const m = await connectMidi(); if (m) { el.firstChild.textContent = m + ' '; } refreshTop(); calBox(el, o); }; }
+    else if (lat === null) { txt = 'Falta calibrar o atraso: uns 15 segundos.'; lbl = 'Calibrar'; act = () => B.open(3); }
+    else if (inp === 'mic' && o.dyn && !S.mic.accThr) {
+      txt = 'Falta calibrar a força: 4 toques fortes e 4 fracos.'; lbl = 'Calibrar força';
+      act = async b => { b.disabled = true; const ok = await BBMic.calForce(t => { el.firstChild.textContent = t + ' '; }); b.disabled = false; if (ok && o.refresh) o.refresh(); };
+    }
     el.innerHTML = '';
-    if (window.BBMic && BBMic.on) {             /* modo microfone: calibração própria (S.latMic) */
-      if (S.latMic === null) { el.className = 'calib warn'; el.textContent = 'Microfone ligado: calibre o atraso do microfone antes de começar. Toque no pad junto com cada clique (uns 15 segundos).'; return; }
-      el.className = 'calib quiet';
-      const t = document.createElement('span'); t.textContent = 'Microfone calibrado: ' + S.latMic + ' ms';
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Calibrar de novo';
-      b.addEventListener('click', recal); el.append(t, ' · ', b); return;
+    if (!txt) el.hidden = true;
+    else {
+      el.hidden = false; el.className = 'calib warn'; el.append(document.createTextNode(txt + ' '));
+      if (lbl) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn cta calgo'; b.textContent = lbl; b.addEventListener('click', () => act(b)); el.appendChild(b); }
     }
-    if (S.lat === null) {
-      el.className = 'calib warn';
-      el.textContent = 'Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som. Leva uns 15 segundos.';
-      return;
+    /* em "⚙ Ajustes": situação da calibração e ajuste fino */
+    const P = el.id.replace(/-cal$/, ''), st = $id(P + '-calok');
+    if (st) {
+      const high = lat !== null && inp !== 'mic' && lat > 120, spread = inp !== 'mic' && S.calSpread > 45;
+      st.textContent = (inp ? (B.NAMES[inp] + ' · ') : '') + (lat === null ? 'falta calibrar' : 'calibrado') +
+        (high ? '. O atraso está alto: se o fone for Bluetooth, troque por um com fio.' : spread && lat !== null ? '. Seus toques variaram bastante: calibre de novo, com calma.' : '.');
     }
-    const high = S.lat > 120, spread = S.calSpread > 45;
-    el.className = 'calib quiet' + (high || spread ? ' warn' : '');
-    const t = document.createElement('span'); t.textContent = 'Calibrado: ' + S.lat + ' ms';
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Calibrar de novo';
-    b.addEventListener('click', recal);
-    el.append(t, ' · ', b);
-    if (high || spread) { const w = document.createElement('p'); w.textContent = high ? 'O atraso está alto: se o fone for Bluetooth, troque por um com fio.' : 'Seus toques variaram bastante: calibre de novo, com calma.'; el.appendChild(w); }
+    if ($id(P + '-recal')) $id(P + '-recal').textContent = lat === null ? 'Calibrar' : 'Calibrar de novo';
+    const lr = $id(P + '-latR'), vr = $id(P + '-visR');
+    if (lr) { lr.value = lat || 0; $id(P + '-latO').textContent = (lat || 0) + ' ms'; lr.setAttribute('aria-valuetext', (lat || 0) + ' milissegundos'); }
+    if (vr) { vr.value = S.vis || 0; $id(P + '-visO').textContent = (S.vis || 0) + ' ms'; vr.setAttribute('aria-valuetext', (S.vis || 0) + ' milissegundos'); }
   }
+  function practicePanel(P, o) {
+    const p = id => $id(P + '-' + id), res = p('res'), aside = res.closest('aside'), btns = res.closest('.g-layout').querySelector('.btns');
+    /* "Prova libera depois de…": linha discreta dentro do grupo de botões, no lugar do botão desativado */
+    const lock = document.createElement('p'); lock.className = 'note plock'; lock.id = P + '-plock'; lock.hidden = true; btns.appendChild(lock);
+    const det = document.createElement('details'); det.className = 'adjs'; det.id = P + '-adjs';
+    det.innerHTML = '<summary>⚙ Ajustes</summary><div class="adjbody"></div>';
+    const body = det.querySelector('.adjbody');
+    const eq = document.createElement('div'); eq.className = 'adjeq';
+    eq.innerHTML = '<p class="adjstat" id="' + P + '-calok"></p><div class="row"></div>';
+    const mk = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.addEventListener('click', f); return b; };
+    const rc = mk('Calibrar de novo', () => BBEquip.open(3)); rc.id = P + '-recal';
+    eq.querySelector('.row').append(mk('Trocar equipamento', () => BBEquip.open(1)), rc);
+    body.appendChild(eq);
+    const slot = document.createElement('div'); slot.id = P + '-micslot'; body.appendChild(slot);   /* microfone: nível, sensibilidade, autoteste, força */
+    [aside.querySelector('.midiadj'), aside.querySelector('.acomp')].forEach(x => x && body.appendChild(x));
+    const fine = document.createElement('div'); fine.className = 'adjfine';
+    fine.innerHTML = '<p class="adjh">Ajuste fino</p>' +
+      '<label>Atraso do toque <output id="' + P + '-latO">0 ms</output><input type="range" id="' + P + '-latR" aria-label="Atraso do toque" min="-50" max="250" step="1" value="0"></label>' +
+      '<label>Atraso da imagem <output id="' + P + '-visO">0 ms</output><input type="range" id="' + P + '-visR" aria-label="Atraso da imagem" min="-60" max="120" step="1" value="0"></label>' +
+      '<p class="note">As notas cruzam a linha antes do clique? Aumente o atraso da imagem. Toques que você sente no tempo saem como "fora do tempo"? Aumente o atraso do toque.</p>';
+    body.appendChild(fine);
+    fine.querySelector('#' + P + '-latR').addEventListener('input', ev => { const v = +ev.target.value; if (S.equip.input === 'mic') S.latMic = v; else S.lat = v; save(); if (o.refresh) o.refresh(); });
+    fine.querySelector('#' + P + '-visR').addEventListener('input', ev => { S.vis = +ev.target.value; save(); if (o.refresh) o.refresh(); });
+    if (p('reset')) body.appendChild(p('reset'));
+    aside.appendChild(det);
+    return {lock, adjs: det};
+  }
+
 
   /* manulações (D E D D – E D E E, D D E E D>...) nunca quebram no meio: viram <span class="stk"> (white-space: nowrap);
      as longas, com "–", só podem quebrar entre os grupos */
@@ -583,5 +627,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome(inits[entry] || FLAT.some(x => x.r === entry) ? entry : null);
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(() => welcome(null), 230); });
   }
-  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, get master() { return master; }, save, audio, resetAudio, doubt, get hitSrc() { return hitSrc; }, get clickLog() { return clickLog; }, get clickAmp() { return clickAmp; }, input: hit, get routeHandlers() { return handlers; }, set capture(f) { capture = f; }, get capture() { return capture; }, calSolve, get fresh() { return fresh; }, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, setStk, touchText, calBox, practicePanel, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

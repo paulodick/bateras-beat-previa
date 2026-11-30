@@ -42,7 +42,7 @@ function startRun(isProva) {
 function startCalib() { if (mode === 'idle') BBEquip.open(3); }
 function showCal() {
   const S = BB.S;
-  BB.calBox($('h-cal'), () => startCalib());
+  BB.calBox($('h-cal'), {route: cfg.route, mic: !!cfg.mic, dyn: DYN, refresh: () => { showCal(); ui(); }});
   BB.refreshTop();                      /* ícone e chip "Sem calibração" do cabeçalho atualizam na hora */
 }
 
@@ -258,7 +258,6 @@ function abort() {
 function ui() {
   if (FREE) {
     const busy = mode !== 'idle', nc = needCalib(); if (!busy) applyPat();
-    $('h-calb').disabled = busy; $('h-calb').className = 'btn' + (nc ? ' cta main' : '');
     $('h-run').className = 'btn' + (busy || nc ? '' : ' light');
     $('h-run').textContent = busy ? (mode === 'run' ? 'Parar e ver o resultado' : 'Parar') + (BB.touch ? '' : ' (Esc)') : 'Começar' + (BB.touch ? '' : ' (Espaço)');
     FREE.ui(busy, nc); midiPanel({}); return;
@@ -280,15 +279,14 @@ function ui() {
   box.appendChild(pv);
   $('h-bpm').textContent = run ? run.bpm : STEPS[g.step];
   $('h-info').textContent = run && run.isProva ? 'Prova · ' + g.provaStreak + ' de 2 aprovadas seguidas' : 'Degrau ' + (g.step + 1) + ' de ' + STEPS.length + ' · ' + g.streak + ' de 2 passadas aprovadas';
-  $('h-calb').disabled = busy; $('h-run').disabled = false;
-  /* prova: desativada até liberar; quando libera, vira o botão principal */
+  $('h-run').disabled = false;
+  /* prova: só aparece quando libera (vira o botão principal); antes, uma linha discreta diz quando libera */
   const pb = $('h-prova');
-  pb.disabled = busy || !provaOpen;
+  pb.disabled = busy; pb.hidden = !provaOpen;
+  $('h-plock').hidden = provaOpen; $('h-plock').textContent = 'Prova libera depois de ' + STEPS[last] + ' BPM.';
   const needCal = needCalib();
   pb.className = 'btn' + (provaOpen ? ' cta' + (needCal ? '' : ' main') : '');
-  $('h-calb').className = 'btn' + (needCal ? ' cta main' : '');
-  pb.innerHTML = ''; pb.append('Fazer a prova a ' + PROVA + ' BPM');
-  if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
+  pb.textContent = 'Fazer a prova a ' + PROVA + ' BPM';
   $('h-run').className = 'btn' + (provaOpen || needCal ? '' : ' light');
   $('h-run').textContent = busy ? (BB.touch ? 'Parar' : 'Parar (Esc)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
   if (busy) $('h-run').className = 'btn';
@@ -397,7 +395,7 @@ function loop() {
 
 function midiPanel(info) {
   const m = BB.midi;
-  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : BB.touch ? (DYN ? 'Fracas: pads de baixo. Fortes: pads de cima (>).' : 'Toque nos pads embaixo da pista: Esquerda e Direita.') : DYN ? 'Teclado: F e J fracas; R e U fortes (acentos).' : 'Teclado: F esquerda, J direita.';
+  let t = m.names.length ? 'Bateria conectada: ' + m.names.join(', ') + '.' : '';
   if (info.note) t = 'Última batida: força ' + info.vel + (DYN ? ' → ' + (info.vel >= BB.S.accVel ? 'acento' : 'fraca') : '') + '.';
   $('h-midiInfo').textContent = t;
 }
@@ -407,10 +405,9 @@ BB.init(cfg.route, () => {
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
   $('h-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') { if (!stopFree()) abort(); } else startRun(false); });   /* durante a passada, o botão é "Parar" */
   if ($('h-prova')) $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
-  $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
+  BB.practicePanel(P, {refresh: () => { showCal(); ui(); }});   /* "⚙ Ajustes": acompanhamento, ajuste fino, equipamento, microfone, força do MIDI, zerar */
   if (FREE) FREE.bind({refresh: () => { if (mode === 'idle') { applyPat(); ui(); } }, speed: () => { startFree(true); }, get mode() { return mode; }});
   else BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
-  $('h-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('h-midiInfo').textContent = msg; });
   if ($('h-accR')) { const vt = () => $('h-accR').setAttribute('aria-valuetext', 'força ' + BB.S.accVel + ' de 127');
     $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel; vt();
     $('h-accR').addEventListener('input', e => { BB.S.accVel = +e.target.value; $('h-accO').textContent = BB.S.accVel; vt(); BB.save(); }); }

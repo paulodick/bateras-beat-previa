@@ -429,3 +429,28 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .eqdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
 .eqdots i.on{background:var(--ink)}
 .eqmsg{min-height:1.4em;color:var(--ink)!important;text-align:center}
+/* ---------- coluna da Prática: essencial + "⚙ Ajustes" ---------- */
+.g-layout .pads{display:none}
+body.show-pads .g-layout .pads{display:grid}
+.res:empty{display:none}
+.plock{margin:-4px 0 0}
+.calib .calgo{margin-top:10px;min-height:44px}
+.adjs{border:1px solid var(--line);border-radius:12px;background:var(--s1)}
+.adjs>summary{min-height:48px;display:flex;align-items:center;padding:0 14px;font-weight:700;cursor:pointer;list-style:none}
+.adjs>summary::-webkit-details-marker{display:none}
+.adjs>summary::before,.adjs[open]>summary::before{content:none}.adjs>summary::after{content:'▸';margin-left:auto;color:var(--muted)}
+.adjs[open]>summary::after{content:'▾'}
+.adjs>summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:12px}
+.adjbody{display:grid;gap:16px;padding:4px 14px 14px}
+.adjbody>*{margin:0}
+.adjeq .row{gap:8px;margin-top:0}
+.adjeq .row .btn{width:auto;flex:1 1 auto;min-height:44px}
+.midiadj label.fine{display:none!important}body.eq-midi .midiadj label.fine{display:grid!important}
+.midiadj .note:empty,.midiadj:not(:has(:not(:empty))){display:none}
+.adjstat{margin:0 0 8px;color:var(--ink);font-size:14px}
+.adjh{margin:0 0 6px;font-weight:700;font-size:14px}
+.adjfine{display:grid;gap:8px}
+.adjfine label{display:grid;gap:4px;font-size:14px}
+.adjfine output{color:var(--muted)}
+.adjs.recs .frec{border-top:0;padding:0 14px 14px}
+@media(max-width:767px){.g-layout section>.calib{margin:0 0 12px}}

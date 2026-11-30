@@ -255,7 +255,7 @@
   <section class="hero">
     <p class="kicker">Passo 3 de 14</p>
     <h1>Prática&nbsp;1&nbsp;· Toque simples</h1>
-    <p class="lead">Semicolcheias <span class="stk">D E D E</span>, de 50 a 100 BPM. Duas passadas aprovadas seguidas liberam o próximo degrau; a prova final é a 100 BPM.</p>
+    <p class="lead">Toque simples em semicolcheias. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="g-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -271,25 +271,13 @@
       <div class="btns">
         <button type="button" class="btn light" id="g-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="g-prova">Fazer a prova a 100 BPM</button>
-        <button type="button" class="btn" id="g-calb">Calibrar atraso</button>
       </div>
       <div class="calib warn" id="g-cal">Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som.</div>
-      <details class="fine"><summary>Ajuste fino</summary>
-        <label>Atraso do toque <output id="g-latO">0 ms</output><input type="range" id="g-latR" aria-label="Atraso do toque" min="-50" max="250" step="1" value="0"></label>
-        <label>Atraso da imagem <output id="g-visO">0 ms</output><input type="range" id="g-visR" aria-label="Atraso da imagem" min="-60" max="120" step="1" value="0"></label>
-        <p class="note" style="margin-top:6px">Notas cruzam a linha antes do clique? Aumente o atraso da imagem. Toques que você sente no tempo saem como "Fora do tempo · atrasou"? Aumente o atraso do toque.</p>
-        <p class="note">Critério de tempo: Perfeito até 25 ms e Bom até 50 ms de diferença entre o toque e a nota.</p>
-      </details>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="g-midiBtn">Conectar bateria eletrônica (MIDI)</button>
-        <div id="g-midiBox" class="midibox" hidden>
-          <select id="g-midiMode" aria-label="Como tocar na bateria"><option value="one">Uma peça só (a caixa)</option><option value="two">Duas peças: uma para cada mão</option></select>
-          <button type="button" class="btn" id="g-learn" hidden>Escolher as peças de cada mão</button>
-        </div>
+      <div class="midiadj">
         <p class="note" id="g-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="g-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="g-res" aria-live="polite"><p class="note">Toque no tempo do clique. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
+      <div class="res" id="g-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="g-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -406,7 +394,7 @@
   <section class="hero">
     <p class="kicker">Passo 5 de 14</p>
     <h1>Prática&nbsp;2&nbsp;· Acentos</h1>
-    <p class="lead">8 compassos que juntam os padrões da aula: acento no 1, mão forte e mão fraca, country e acento de 3 em 3. De 50 a 90 BPM; a prova é a 90 BPM. Vale o tempo e a força de cada nota.</p>
+    <p class="lead">Acentos: vale o tempo e a força de cada nota. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="h-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -424,16 +412,14 @@
       <div class="btns">
         <button type="button" class="btn light" id="h-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="h-prova">Fazer a prova a 90 BPM</button>
-        <button type="button" class="btn" id="h-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="h-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="h-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="h-accO">80</output><input type="range" id="h-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="h-midiInfo"><span class="kb">Teclado: F e J fracas; R e U fortes (acentos).</span><span class="tc">Fracas: pads de baixo. Fortes: pads de cima (&gt;).</span></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="h-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="h-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
+      <div class="res" id="h-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="h-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -533,7 +519,7 @@
   <section class="hero">
     <p class="kicker">Passo 7 de 14</p>
     <h1>Prática&nbsp;3&nbsp;· Toque duplo</h1>
-    <p class="lead">8 compassos de semicolcheias: duplo começando com a direita, simples e duplo alternando a cada tempo e duplo começando com a esquerda. De 50 a 90 BPM; a prova é a 90 BPM.</p>
+    <p class="lead">Toque duplo, com o simples no meio. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="i-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -549,15 +535,13 @@
       <div class="btns">
         <button type="button" class="btn light" id="i-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="i-prova">Fazer a prova a 90 BPM</button>
-        <button type="button" class="btn" id="i-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="i-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="i-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <p class="note" id="i-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="i-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="i-res" aria-live="polite"><p class="note">Na bateria MIDI, o game também compara a força das duas notas de cada par. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
+      <div class="res" id="i-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="i-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -569,7 +553,7 @@
   <section class="hero">
     <p class="kicker">Passo 8 de 14 · Desafio</p>
     <h1>Desafio · Fim do Módulo&nbsp;1</h1>
-    <p class="lead">Uma "música" de 16 compassos que junta tudo até aqui: toque simples, acentos e toque duplo, sem parar entre um e outro. Não tem nada novo: é para provar que você troca de técnica no meio da música. Quem já toca pode começar por aqui.</p>
+    <p class="lead">Toque simples, acentos e toque duplo, sem parar. Quem já toca pode começar por aqui.</p>
     <div class="steps" id="m-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -587,16 +571,14 @@
       <div class="btns">
         <button type="button" class="btn light" id="m-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="m-prova">Fazer a prova a 80 BPM</button>
-        <button type="button" class="btn" id="m-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="m-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="m-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="m-accO">80</output><input type="range" id="m-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="m-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="m-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="m-res" aria-live="polite"><p class="note">Duas provas a 80 BPM concluem o módulo 1. A partir de 70 BPM, os compassos 11 e 12 ficam sem clique. <span class="kb">Teclado: F e J fracas; R e U fortes (acentos).</span><span class="tc">Fracas: pads de baixo. Fortes: pads de cima (&gt;).</span></p></div>
+      <div class="res" id="m-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="m-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -674,7 +656,7 @@
   <section class="hero">
     <p class="kicker">Passo 10 de 14</p>
     <h1>Prática&nbsp;4&nbsp;· Paradiddle</h1>
-    <p class="lead">8 compassos: paradiddle com acento, paradiddle alternando com toque simples, paradiddle sem clique e paradiddle sem acento, todo baixinho. De 50 a 90 BPM; a prova é a 90 BPM.</p>
+    <p class="lead">Paradiddle com e sem acento. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="q-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -692,16 +674,14 @@
       <div class="btns">
         <button type="button" class="btn light" id="q-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="q-prova">Fazer a prova a 90 BPM</button>
-        <button type="button" class="btn" id="q-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="q-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="q-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="q-accO">80</output><input type="range" id="q-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="q-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="q-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="q-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. <span class="kb">Teclado: F e J fracas; R e U fortes (acentos).</span><span class="tc">Fracas: pads de baixo. Fortes: pads de cima (&gt;).</span></p></div>
+      <div class="res" id="q-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="q-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -775,7 +755,7 @@
   <section class="hero">
     <p class="kicker">Passo 12 de 14</p>
     <h1>Prática&nbsp;5&nbsp;· Tercinas</h1>
-    <p class="lead">8 compassos de tercinas: acento no 1, balanço de shuffle, acento no 1 sem clique e a mão direita conduzindo. De 60 a 100 BPM; a prova é a 100 BPM.</p>
+    <p class="lead">Tercinas e shuffle. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="u-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -793,16 +773,14 @@
       <div class="btns">
         <button type="button" class="btn light" id="u-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="u-prova">Fazer a prova a 100 BPM</button>
-        <button type="button" class="btn" id="u-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="u-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="u-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="u-accO">80</output><input type="range" id="u-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="u-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="u-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="u-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. <span class="kb">Teclado: F e J fracas; R e U fortes (acentos).</span><span class="tc">Fracas: pads de baixo. Fortes: pads de cima (&gt;).</span></p></div>
+      <div class="res" id="u-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="u-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -874,7 +852,7 @@
   <section class="hero">
     <p class="kicker">Passo 14 de 14</p>
     <h1>Prática&nbsp;6&nbsp;· Rulos de 5 e 7</h1>
-    <p class="lead">8 compassos: rulo de 5 alternado, rulo de 7, rulo de 5 sem clique e rulo de 7 de novo. Os duplos baixinhos, o acento bem forte e a pausa no lugar. De 50 a 90 BPM; a prova é a 90 BPM.</p>
+    <p class="lead">Rulos de 5 e de 7: duplos baixinhos, acento forte. Passe 2 vezes seguidas para subir de degrau.</p>
     <div class="steps" id="w-steps" role="group" aria-label="Degraus de BPM"></div>
   </section>
   <div class="g-layout">
@@ -892,16 +870,14 @@
       <div class="btns">
         <button type="button" class="btn light" id="w-run">Começar passada<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn cta" id="w-prova">Fazer a prova a 90 BPM</button>
-        <button type="button" class="btn" id="w-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="w-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="w-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="w-accO">80</output><input type="range" id="w-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="w-midiInfo"></p>
       </div>
       <div class="acomp"><label class="tg"><input type="checkbox" id="w-base" checked> Acompanhamento de marcha</label><p class="note">Toca um baixo e acordes de marcha junto com o clique, para você sentir melhor o tempo. Desligue para treinar só com o clique.</p></div>
-      <div class="res" id="w-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. <span class="kb">Teclado: F e J fracas; R e U fortes (acentos).</span><span class="tc">Fracas: pads de baixo. Fortes: pads de cima (&gt;).</span></p></div>
+      <div class="res" id="w-res" aria-live="polite"></div>
       <button type="button" class="linkbtn" id="w-reset">Zerar progresso desta prática</button>
     </aside>
   </div>
@@ -913,7 +889,7 @@
   <section class="hero">
     <p class="kicker">Fora da trilha · não conta no progresso</p>
     <h1>Treino livre</h1>
-    <p class="lead">Escolha um padrão das aulas, o BPM (30 a 240) e quanto tempo quer tocar. Ou descubra seu limite: o andamento sobe 4 BPM a cada 2 compassos até o tempo ou a regularidade caírem.</p>
+    <p class="lead">Escolha o padrão, o BPM e a duração, ou descubra seu limite de velocidade.</p>
   </section>
   <div class="g-layout">
     <section>
@@ -947,17 +923,15 @@
       <div class="btns">
         <button type="button" class="btn light" id="f-run">Começar<span class="kb"> (Espaço)</span></button>
         <button type="button" class="btn" id="f-speed">Descubra seu limite<small></small></button>
-        <button type="button" class="btn" id="f-calb">Calibrar atraso</button>
       </div>
       <div class="calib" id="f-cal"></div>
-      <div style="display:grid;gap:8px">
-        <button type="button" class="btn" id="f-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+      <div class="midiadj">
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="f-accO">80</output><input type="range" id="f-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
         <p class="note" id="f-midiInfo"></p>
         <p class="note" id="f-midiInfoX"></p>
       </div>
-      <div class="res" id="f-res" aria-live="polite"><p class="note">O resultado e o gráfico de cada treino aparecem aqui. Nada disso muda o seu progresso no curso.</p></div>
-      <div class="frec" id="f-rec"></div>
+      <div class="res" id="f-res" aria-live="polite"></div>
+      <details class="adjs recs"><summary>Seus recordes</summary><div class="frec" id="f-rec"></div></details>
       <button type="button" class="linkbtn" id="f-reset">Apagar recordes do Treino livre</button>
     </aside>
   </div>

@@ -5,6 +5,7 @@ window.BBEquip = (() => {
   const E = () => BB.S.equip, $ = id => document.getElementById(id);
   const NAMES = {tela: 'Tela', teclado: 'Teclado', mic: 'Pad + microfone', midi: 'Bateria eletrônica'};
   const fine = window.matchMedia('(any-pointer: fine)').matches;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const CAN = {
     tela: BB.touch,
     teclado: !BB.touch || fine,
@@ -19,7 +20,13 @@ window.BBEquip = (() => {
   ];
   const calibrated = () => (E().input === 'mic' ? BB.S.latMic !== null : BB.S.lat !== null);
   const listeners = [];
-  const changed = () => { BB.refreshTop(); listeners.forEach(f => f()); };
+  /* pads na tela: só em aparelho de toque com a entrada "Na tela" (ou ainda sem escolha; ou microfone numa Prática sem modo microfone) */
+  function pads() {
+    const inp = E().input;
+    document.body.classList.toggle('show-pads', BB.touch && (inp === 'tela' || !inp || (inp === 'mic' && !micRoute())));
+    document.body.classList.toggle('eq-midi', inp === 'midi');
+  }
+  const changed = () => { pads(); BB.refreshTop(); listeners.forEach(f => f()); };
 
   /* etiqueta do cabeçalho */
   function status() {
@@ -81,7 +88,7 @@ window.BBEquip = (() => {
       });
       body.appendChild(list);
       if (e.out === 'bt') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'O Bluetooth atrasa o som e varia um pouco: a calibração compensa, mas a precisão é maior com fio.'; body.appendChild(n); }
-      if (e.out === 'alto' && e.input === 'mic') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sem fone, o clique vaza no microfone: na calibração eu meço esse som para não confundir com o pad.'; body.appendChild(n); }
+      if (e.out === 'alto' && e.input === 'mic') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sem fone, o clique vaza no microfone: na calibração eu meço esse som para não confundir com o pad.' + (iOS ? ' No iPhone, se o som do app ficar baixo com o microfone ligado, use fone.' : ''); body.appendChild(n); }
       row.append(btn('Voltar', 'linkbtn', () => { step = 1; render(); }), btn('Continuar', 'btn cta', () => { if (!e.out) return; step = 3; render(); }));
       row.lastChild.disabled = !e.out;
     } else {
@@ -210,6 +217,7 @@ window.BBEquip = (() => {
     changed();
   }
   function onRoute() {
+    pads();
     const r = BB.route; if (!PRACTICES.includes(r)) return;
     if (!atPractice()) autoMic();
   }

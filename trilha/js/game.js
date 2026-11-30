@@ -38,8 +38,7 @@ function startRun(isProva) {
 function startCalib() { if (mode === 'idle') BBEquip.open(3); }
 function showCal() {
   const S = BB.S;
-  BB.calBox($('g-cal'), () => startCalib());
-  if (S.lat !== null) { $('g-latR').value = S.lat; $('g-latO').textContent = S.lat + ' ms'; $('g-latR').setAttribute('aria-valuetext', S.lat + ' milissegundos'); }
+  BB.calBox($('g-cal'), {route: 'game', mic: true, dyn: false, refresh: () => { showCal(); ui(); }});
   BB.refreshTop();                      /* ícone e chip "Sem calibração" do cabeçalho atualizam na hora */
 }
 
@@ -173,15 +172,14 @@ function ui() {
   box.appendChild(pv);
   $('g-bpm').textContent = run ? run.bpm : STEPS[g.step];
   $('g-info').textContent = run && run.isProva ? 'Prova · ' + g.provaStreak + ' de 2 aprovadas seguidas' : 'Degrau ' + (g.step + 1) + ' de ' + 6 + ' · ' + g.streak + ' de 2 passadas aprovadas';
-  $('g-calb').disabled = busy; $('g-run').disabled = false;
-  /* prova: desativada até liberar; quando libera, vira o botão principal */
+  $('g-run').disabled = false;
+  /* prova: só aparece quando libera (vira o botão principal); antes, uma linha discreta diz quando libera */
   const pb = $('g-prova');
-  pb.disabled = busy || !provaOpen;
+  pb.disabled = busy; pb.hidden = !provaOpen;
+  $('g-plock').hidden = provaOpen; $('g-plock').textContent = 'Prova libera depois de ' + STEPS[last] + ' BPM.';
   const needCal = needCalib();
   pb.className = 'btn' + (provaOpen ? ' cta' + (needCal ? '' : ' main') : '');
-  $('g-calb').className = 'btn' + (needCal ? ' cta main' : '');
-  pb.innerHTML = ''; pb.append('Fazer a prova a 100 BPM');
-  if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
+  pb.textContent = 'Fazer a prova a 100 BPM';
   $('g-run').className = 'btn' + (provaOpen || needCal ? '' : ' light');
   $('g-run').textContent = busy ? (BB.touch ? 'Parar' : 'Parar (Esc)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
   if (busy) $('g-run').className = 'btn';
@@ -274,11 +272,8 @@ function loop() {
 
 function midiPanel(info) {
   const m = BB.midi;
-  $('g-midiBox').hidden = !m.names.length;
-  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : 'Bateria eletrônica por USB: funciona no Google Chrome.';
-  if (info.unmapped) t = 'A nota ' + info.unmapped + ' não está ligada a nenhuma mão. Use "Escolher as peças".';
-  else if (m.learn === 'D') t = 'Agora bata na peça da mão DIREITA.';
-  else if (info.learned) t = 'Peças escolhidas. Pode tocar.';
+  let t = m.names.length ? 'Bateria conectada: ' + m.names.join(', ') + '.' : '';
+  if (info.unmapped) t = 'A nota ' + info.unmapped + ' não está ligada a nenhuma mão: escolha as peças em "Trocar equipamento".';
   else if (info.note) t = 'Recebendo: nota ' + info.note + ', força ' + info.vel + (info.hand ? ' · mão ' + (info.hand === 'E' ? 'esquerda' : 'direita') : '');
   $('g-midiInfo').textContent = t;
 }
@@ -288,19 +283,8 @@ BB.init('game', () => {
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
   $('g-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') abort(); else startRun(false); });   /* durante a passada, o botão é "Parar" */
   $('g-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
-  $('g-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
   BB.bindReset($('g-reset'), 'game', () => { $('g-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
-  const S = BB.S;
-  const vt = (id, v) => $(id).setAttribute('aria-valuetext', v + ' milissegundos');
-  $('g-latR').value = S.lat || 0; $('g-latO').textContent = (S.lat || 0) + ' ms'; vt('g-latR', S.lat || 0);
-  $('g-visR').value = S.vis || 0; $('g-visO').textContent = (S.vis || 0) + ' ms'; vt('g-visR', S.vis || 0);
-  $('g-latR').addEventListener('input', e => { BB.S.lat = +e.target.value; $('g-latO').textContent = BB.S.lat + ' ms'; vt('g-latR', BB.S.lat); BB.save(); showCal(); ui(); });
-  $('g-visR').addEventListener('input', e => { BB.S.vis = +e.target.value; $('g-visO').textContent = BB.S.vis + ' ms'; vt('g-visR', BB.S.vis); BB.save(); });
-  $('g-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('g-midiInfo').textContent = msg; });
-  $('g-midiMode').value = S.midiMode || 'one';
-  $('g-learn').hidden = $('g-midiMode').value !== 'two';
-  $('g-midiMode').addEventListener('change', e => { BB.S.midiMode = e.target.value; BB.save(); $('g-learn').hidden = e.target.value !== 'two'; });
-  $('g-learn').addEventListener('click', () => { BB.S.midiMap = {}; BB.midi.learn = 'E'; $('g-midiInfo').textContent = 'Bata na peça da mão ESQUERDA.'; });
+  BB.practicePanel('g', {refresh: () => { showCal(); ui(); }});   /* "⚙ Ajustes": acompanhamento, ajuste fino, equipamento, microfone, zerar */
   BB.midi.listeners.push(midiPanel); midiPanel({});
   BB.bindPads($('g-pL'), $('g-pR'));
   /* modo microfone (opcional) */
