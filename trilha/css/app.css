@@ -323,3 +323,6 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .donemsg p{margin:0;flex:1 1 220px;font-weight:600;color:var(--ink)}
 .goal a.btn,.donemsg a.btn{text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px}
 .gres .note{color:#c9bfbf}
+/* ---------- textos de teclado (kb) só no desktop; textos de toque (tc) só em aparelhos de toque ---------- */
+.tc{display:none}
+@media (hover:none) and (pointer:coarse){.kb{display:none!important}.tc{display:inline}}

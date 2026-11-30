@@ -332,7 +332,7 @@ function buildExercise(def, k) {
   const clearLines = () => lines.forEach(s => s.classList.remove('line-on'));
   function run(mode) {
     const ev = eventsFor(); bind(ev);
-    out.textContent = mode === 'ouvir' ? 'Ouvindo… a nota que soa acende.' : 'Contagem de 4 cliques, depois toque com F e J.';
+    out.textContent = mode === 'ouvir' ? 'Ouvindo… a nota que soa acende.' : (BB.touch ? 'Contagem de 4 cliques, depois toque nos pads embaixo.' : 'Contagem de 4 cliques, depois toque com F e J.');
     const toTop = () => { if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight - BB.padsH()) window.scrollTo({top: window.scrollY + r.top - 140, behavior: BB.reduced ? 'auto' : 'smooth'}); } };
     start(ev, {bpm: st.bpm, sub: def.sub, mode, onTime: follow(ev), done: res => {
       clearLines();

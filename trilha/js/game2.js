@@ -30,7 +30,7 @@ function startRun(isProva) {
   BB.click(t0 + BARS * 4 * beat, true); if (base) BB.tone(98, t0 + BARS * 4 * beat, .6, 'triangle', .38);
   run = {bpm, isProva, beat, t0, tEnd: t0 + BARS * 4 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
   mode = 'run'; fx = []; BB.hideResult(stage);
-  $('h-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a ' + PROVA + ' BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + ' Esc cancela.</p>';
+  $('h-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a ' + PROVA + ' BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + (BB.touch ? ' Para cancelar, toque em Parar.' : ' Esc cancela.') + '</p>';
   ui(); BB.showStage(stage);
 }
 function startCalib() {
@@ -38,7 +38,7 @@ function startCalib() {
   const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
   for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
   calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; BB.hideResult(stage); $('h-cal').textContent = 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('h-cal').className = 'calib'; ui(); BB.showStage(stage);
+  mode = 'calib'; BB.hideResult(stage); $('h-cal').textContent = BB.touch ? 'Toque junto com cada clique: no círculo ou nos pads (ou na bateria MIDI).' : 'Toque junto com cada clique — use F ou J, o pad MIDI ou toque no círculo.'; $('h-cal').className = 'calib'; ui(); BB.showStage(stage);
 }
 function finishCalib() {
   const c = calib, offs = [];
@@ -179,7 +179,7 @@ function ui() {
   box.appendChild(pv);
   $('h-bpm').textContent = run ? run.bpm : STEPS[g.step];
   $('h-info').textContent = run && run.isProva ? 'Prova · ' + g.provaStreak + ' de 2 aprovadas seguidas' : 'Degrau ' + (g.step + 1) + ' de ' + STEPS.length + ' · ' + g.streak + ' de 2 passadas aprovadas';
-  ['h-run', 'h-calb'].forEach(id => { $(id).disabled = busy; });
+  $('h-calb').disabled = busy; $('h-run').disabled = false;
   /* prova: desativada até liberar; quando libera, vira o botão principal */
   const pb = $('h-prova');
   pb.disabled = busy || !provaOpen;
@@ -189,7 +189,8 @@ function ui() {
   pb.innerHTML = ''; pb.append('Fazer a prova a ' + PROVA + ' BPM');
   if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
   $('h-run').className = 'btn' + (provaOpen || needCal ? '' : ' light');
-  $('h-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : BB.touch ? 'Tocando…' : 'Tocando… (Esc cancela)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
+  $('h-run').textContent = busy ? (BB.touch ? 'Parar' : 'Parar (Esc)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
+  if (busy) $('h-run').className = 'btn';
   BB.nextState(cfg.route, g.done);
 }
 
@@ -288,7 +289,7 @@ function loop() {
 
 function midiPanel(info) {
   const m = BB.midi;
-  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : DYN ? 'Teclado: F e J fracas; R e U fortes (acentos).' : 'Teclado: F esquerda, J direita.';
+  let t = m.names.length ? 'Conectado: ' + m.names.join(', ') + '.' : BB.touch ? (DYN ? 'Fracas: pads de baixo. Fortes: pads de cima (>).' : 'Toque nos pads embaixo da pista: Esquerda e Direita.') : DYN ? 'Teclado: F e J fracas; R e U fortes (acentos).' : 'Teclado: F esquerda, J direita.';
   if (info.note) t = 'Última batida: força ' + info.vel + (DYN ? ' → ' + (info.vel >= BB.S.accVel ? 'acento' : 'fraca') : '') + '.';
   $('h-midiInfo').textContent = t;
 }
@@ -298,7 +299,7 @@ BB.init(cfg.route, () => {
   /* durante a calibração, tocar no círculo (em qualquer ponto da pista) conta como toque */
   cv.addEventListener('pointerdown', e => { if (mode !== 'calib') return; e.preventDefault(); onHit(null, BB.evTime(e)); });
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
-  $('h-run').addEventListener('click', e => { e.currentTarget.blur(); startRun(false); });
+  $('h-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') abort(); else startRun(false); });   /* durante a passada, o botão é "Parar" */
   $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
   $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
   BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });

@@ -466,6 +466,12 @@ window.BB = (() => {
     if (high || spread) { const w = document.createElement('p'); w.textContent = high ? 'O atraso está alto: se o fone for Bluetooth, troque por um com fio.' : 'Seus toques variaram bastante: calibre de novo, com calma.'; el.appendChild(w); }
   }
 
+  /* em aparelhos de toque, troca referências a teclas por referências aos pads da tela */
+  function touchText(t) {
+    if (!touch) return t;
+    return t.replace(/ \(R e U\)/g, ' (pads de cima)').replace(/ \(R ou U\)/g, ' (um pad de cima)').replace(/ \(F e J\)/g, ' (pads de baixo)');
+  }
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -498,5 +504,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome();
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
   }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, touchText, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
