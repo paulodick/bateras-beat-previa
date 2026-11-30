@@ -330,8 +330,10 @@ BB.init('postura', async () => {
   start();
   try { BBCorpo.start(); } catch (e) { console.error(e); }
   const list = document.querySelectorAll('#p-check input');
-  const sync = () => { const all = [...list].every(i => i.checked); document.getElementById('p-done').disabled = !all; };
+  /* navegação livre: o botão fica sempre ativo; sem a lista marcada, só um aviso discreto */
+  const all = () => [...list].every(i => i.checked);
+  const sync = () => { document.getElementById('p-warn').hidden = all(); };
   list.forEach(i => i.addEventListener('change', sync)); sync();
-  document.getElementById('p-done').addEventListener('click', () => { BB.S.done.postura = true; BB.save(); location.hash = 'aula'; });
+  document.getElementById('p-done').addEventListener('click', () => { if (all()) { BB.S.done.postura = true; BB.save(); } location.hash = 'aula'; });
 });
 })();

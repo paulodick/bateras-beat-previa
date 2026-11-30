@@ -12,6 +12,7 @@ const lat = () => (BB.S.lat || 0) / 1000;
 
 function startRun(isProva) {
   if (mode !== 'idle') return;
+  if (isProva && !(G().done || G().passed.includes(STEPS.length - 1))) return;
   const ctx = BB.audio();
   const bpm = isProva ? PROVA : STEPS[G().step], beat = 60 / bpm, six = beat / SUB;
   const t0 = ctx.currentTime + .7 + 4 * beat;
@@ -160,20 +161,33 @@ function abort() {
 }
 
 function ui() {
-  const busy = mode !== 'idle', g = G(), box = $('h-steps');
+  const busy = mode !== 'idle', g = G(), box = $('h-steps'), last = STEPS.length - 1;
+  const provaOpen = g.done || g.passed.includes(last);
   box.innerHTML = '';
+  const hint = BB.lockHint(box); hint.hidden = true;
   STEPS.forEach((b, i) => {
     const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = b + ' BPM';
-    bt.disabled = busy || i > g.unlocked; bt.setAttribute('aria-current', String(i === g.step));
+    bt.disabled = busy; bt.setAttribute('aria-current', String(i === g.step));
     if (g.passed.includes(i)) bt.classList.add('done');
-    bt.addEventListener('click', () => { g.step = i; g.streak = 0; BB.save(); ui(); });
+    if (i > g.unlocked) BB.lockBtn(bt, 'Passe 2 vezes seguidas em ' + STEPS[i - 1] + ' BPM para liberar', hint);
+    else bt.addEventListener('click', () => { g.step = i; g.streak = 0; BB.save(); ui(); });
     box.appendChild(bt);
   });
-  const pv = document.createElement('button'); pv.type = 'button'; pv.disabled = true; pv.textContent = g.done ? 'Prova' : 'Prova ' + g.provaStreak + '/2'; if (g.done) pv.classList.add('done'); box.appendChild(pv);
+  const pv = document.createElement('button'); pv.type = 'button'; pv.disabled = busy; pv.textContent = g.done ? 'Prova' : 'Prova ' + g.provaStreak + '/2'; if (g.done) pv.classList.add('done');
+  if (provaOpen) pv.addEventListener('click', () => startRun(true)); else BB.lockBtn(pv, 'Libera depois de passar em ' + STEPS[last] + ' BPM', hint);
+  box.appendChild(pv);
   $('h-bpm').textContent = run ? run.bpm : STEPS[g.step];
   $('h-info').textContent = run && run.isProva ? 'Prova · ' + g.provaStreak + ' de 2 aprovadas seguidas' : 'Degrau ' + (g.step + 1) + ' de ' + STEPS.length + ' · ' + g.streak + ' de 2 passadas aprovadas';
-  ['h-run', 'h-prova', 'h-calb'].forEach(id => { $(id).disabled = busy; });
+  ['h-run', 'h-calb'].forEach(id => { $(id).disabled = busy; });
+  /* prova: desativada até liberar; quando libera, vira o botão principal */
+  const pb = $('h-prova');
+  pb.disabled = busy || !provaOpen;
+  pb.className = 'btn' + (provaOpen ? ' cta main' : '');
+  pb.innerHTML = ''; pb.append('Fazer a prova a ' + PROVA + ' BPM');
+  if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
+  $('h-run').className = 'btn' + (provaOpen ? '' : ' light');
   $('h-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : BB.touch ? 'Tocando…' : 'Tocando… (Esc cancela)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
+  BB.nextState(cfg.route, g.done);
 }
 
 /* pista */

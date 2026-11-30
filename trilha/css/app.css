@@ -232,3 +232,17 @@ body.noscroll{overflow:hidden}
   .pads.four .lf{grid-area:lf}.pads.four .rf{grid-area:rf}.pads.four .l{grid-area:l}.pads.four .r{grid-area:r}
   .pads small{font-size:12px}
 }
+/* ---------- bloqueios que dizem como liberar; avanço recomendado ---------- */
+.steps button.locked{opacity:.55;cursor:help;display:inline-flex;align-items:center;gap:6px}
+.lk{width:14px;height:14px;flex:none}
+.lockhint{font-size:13px;color:var(--muted);margin:-6px 0 12px}
+.btns .btn small{display:block;font:500 12px Inter,sans-serif;color:var(--muted);margin-top:2px}
+.btns .btn:not(:disabled) small{color:inherit}
+.btns [id$="-prova"]{min-height:52px}
+.btns .main{order:-1}
+.next a.go.soft{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.next .pending{color:var(--muted);flex:1 1 220px;text-align:right}
+@media(max-width:767px){.g-layout section>.btns .main{order:-1;grid-column:1/-1}.next .pending{text-align:left}}
+.dstep small{font:500 11px Inter,sans-serif;color:var(--muted);margin-left:2px}
+.dstep.here small{color:#fff}
+.dstep.doing i{border-color:var(--gold);background:linear-gradient(90deg,var(--gold) 50%,transparent 50%)}

@@ -137,7 +137,7 @@
       <li><label class="tg"><input type="checkbox">Deixo a baqueta voltar sozinha depois do toque.</label></li>
     </ul>
   </section>
-  <div class="next"><span class="muted small">Proporções e ângulos da mão 3D são aproximados.</span><button type="button" class="btn cta" id="p-done" style="min-height:52px;padding:0 26px;font-size:17px">Concluir postura e ir para a aula →</button></div>
+  <div class="next"><span class="muted small">Proporções e ângulos da mão 3D são aproximados.</span><span class="pending small" id="p-warn" hidden>Recomendado marcar a lista antes de seguir.</span><button type="button" class="btn cta" id="p-done" style="min-height:52px;padding:0 26px;font-size:17px">Concluir postura e ir para a aula →</button></div>
 </div></main>
 
 <!-- PASSO 2 -->
@@ -273,7 +273,7 @@
       <div class="res" id="g-res" aria-live="polite"><p class="note">Toque no tempo do clique. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#aula" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula</a><button type="button" class="btn ghost" id="g-reset">Zerar progresso da lição</button><a href="#aula2">Próxima: acentos →</a></div>
+  <div class="next"><a href="#aula" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula</a><button type="button" class="btn ghost" id="g-reset">Zerar progresso da lição</button><a class="go" href="#aula2">Próxima: acentos →</a></div>
 </div></main>
 
 <!-- LIÇÃO 2 · AULA -->
@@ -416,7 +416,7 @@
       <div class="res" id="h-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#aula2" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de acentos</a><button type="button" class="btn ghost" id="h-reset">Zerar progresso da lição</button><a href="#aula3">Próxima: toque duplo →</a></div>
+  <div class="next"><a href="#aula2" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de acentos</a><button type="button" class="btn ghost" id="h-reset">Zerar progresso da lição</button><a class="go" href="#aula3">Próxima: toque duplo →</a></div>
 </div></main>
 
 <!-- LIÇÃO 3 · AULA -->
@@ -539,7 +539,7 @@
       <div class="res" id="i-res" aria-live="polite"><p class="note">Na bateria MIDI, o game também compara a força das duas notas de cada par. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#aula3" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de toque duplo</a><button type="button" class="btn ghost" id="i-reset">Zerar progresso da lição</button><a href="#marco">Próximo: marco de revisão →</a></div>
+  <div class="next"><a href="#aula3" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de toque duplo</a><button type="button" class="btn ghost" id="i-reset">Zerar progresso da lição</button><a class="go" href="#marco">Próximo: marco de revisão →</a></div>
 </div></main>
 
 <!-- MARCO DE REVISÃO -->
@@ -577,7 +577,7 @@
       <div class="res" id="m-res" aria-live="polite"><p class="note">Duas provas a 80 BPM concluem o módulo 1. A partir de 70 BPM, os compassos 11 e 12 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#game3" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 3</a><button type="button" class="btn ghost" id="m-reset">Zerar progresso</button><a href="#aula4">Próximo: paradiddle →</a></div>
+  <div class="next"><a href="#game3" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 3</a><button type="button" class="btn ghost" id="m-reset">Zerar progresso</button><a class="go" href="#aula4">Próximo: paradiddle →</a></div>
 </div></main>
 
 <!-- LIÇÃO 4 · AULA -->
@@ -681,7 +681,7 @@
       <div class="res" id="q-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#aula4" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de paradiddle</a><button type="button" class="btn ghost" id="q-reset">Zerar progresso</button><a href="#aula5">Próxima: tercinas →</a></div>
+  <div class="next"><a href="#aula4" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de paradiddle</a><button type="button" class="btn ghost" id="q-reset">Zerar progresso</button><a class="go" href="#aula5">Próxima: tercinas →</a></div>
 </div></main>
 
 <!-- LIÇÃO 5 · AULA -->
@@ -781,7 +781,7 @@
       <div class="res" id="u-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
-  <div class="next"><a href="#aula5" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de tercinas</a><button type="button" class="btn ghost" id="u-reset">Zerar progresso</button><a href="#aula6">Próxima: rulos de 5 e 7 →</a></div>
+  <div class="next"><a href="#aula5" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de tercinas</a><button type="button" class="btn ghost" id="u-reset">Zerar progresso</button><a class="go" href="#aula6">Próxima: rulos de 5 e 7 →</a></div>
 </div></main>
 <!-- LIÇÃO 6 · AULA -->
 <main data-route="aula6" hidden><div class="wrap">

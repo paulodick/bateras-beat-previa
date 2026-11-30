@@ -7,6 +7,8 @@ window.BB = (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) S = Object.assign(S, s); } catch (e) {}
   ['game2', 'game3', 'game4', 'game5', 'game6', 'marco'].forEach(k => { if (!S[k]) S[k] = {unlocked: 0, step: 0, streak: 0, passed: [], provaStreak: 0, done: false}; });
   if (!S.accVel) S.accVel = 80;
+  if (!S.done) S.done = {};
+  if (!S.visited) S.visited = {};          /* novo (v2): passos já abertos, para o estado "em andamento" no menu */
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
   /* áudio */
@@ -67,6 +69,7 @@ window.BB = (() => {
     if (route) { stopAll(); call(route, 'leave'); }
     route = r;
     document.querySelectorAll('[data-route]').forEach(s => { s.hidden = s.dataset.route !== r; });
+    if (!S.visited[r]) { S.visited[r] = true; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     if (!inited[r] && inits[r]) { inited[r] = true; inits[r](); }
     call(r, 'enter');
     refreshTop();
@@ -136,6 +139,15 @@ window.BB = (() => {
   const FLAT = [];
   let gN = 0; COURSE.forEach((m, mi) => m.items.forEach((it, li) => { it.n = ++gN; it.steps.forEach(([r, k]) => FLAT.push({r, k, t: it.t, mod: m.mod, mi, li})); }));
   const isDone = r => (/^game|^marco/.test(r) ? !!(S[r] && S[r].done) : !!S.done[r]);
+  /* em andamento: já abriu o passo ou já tem algum resultado salvo (vale também para o progresso antigo) */
+  const started = r => {
+    if (S.visited[r]) return true;
+    const g = S[r];
+    if (/^game|^marco/.test(r)) return !!(g && (g.unlocked > 0 || g.streak > 0 || g.provaStreak > 0 || (g.passed && g.passed.length)));
+    return r === 'aula' ? !!S.aulaBest : !!S[r + 'Best'];
+  };
+  const stateOf = r => (isDone(r) ? 'done' : started(r) ? 'doing' : 'todo');
+  const STATE_TXT = {done: 'concluído', doing: 'em andamento', todo: 'não iniciado'};
   const $id = id => document.getElementById(id);
   const ico = {done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
   function nextTodo() { const f = FLAT.find(x => !isDone(x.r)); return f ? f.r : FLAT[FLAT.length - 1].r; }
@@ -157,10 +169,10 @@ window.BB = (() => {
         head.append(num, tt); li_.appendChild(head);
         const row = document.createElement('div'); row.className = 'dl-steps';
         it.steps.forEach(([r, k]) => {
-          const a = document.createElement('a'); a.href = '#' + r; a.className = 'dstep';
-          if (isDone(r)) a.classList.add('done'); if (r === route) { a.classList.add('here'); a.setAttribute('aria-current', 'page'); }
-          a.innerHTML = '<i></i><span></span>'; a.lastChild.textContent = k;
-          if (isDone(r)) a.firstChild.innerHTML = ico.done;
+          const a = document.createElement('a'); a.href = '#' + r; a.className = 'dstep'; const st = stateOf(r);
+          a.classList.add(st); if (r === route) { a.classList.add('here'); a.setAttribute('aria-current', 'page'); }
+          a.innerHTML = '<i></i><span></span><small></small>'; a.children[1].textContent = k; a.children[2].textContent = STATE_TXT[st];
+          if (st === 'done') a.firstChild.innerHTML = ico.done;
           a.addEventListener('click', () => closeDrawer());
           row.appendChild(a);
         });
@@ -290,6 +302,30 @@ window.BB = (() => {
   }
   document.addEventListener('DOMContentLoaded', gameLayout);
 
+  /* botão bloqueado: cadeado, dica no title e um texto visível ao tocar (não usa disabled, para o toque funcionar) */
+  const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+  function lockBtn(bt, msg, hint) {
+    bt.classList.add('locked'); bt.setAttribute('aria-disabled', 'true'); bt.title = msg;
+    bt.insertAdjacentHTML('afterbegin', LOCK);
+    bt.setAttribute('aria-label', bt.textContent.trim() + ', bloqueado. ' + msg);
+    bt.addEventListener('click', e => { e.preventDefault(); if (hint) { hint.textContent = '🔒 ' + msg; hint.hidden = false; } });
+  }
+  /* parágrafo de dica logo depois dos degraus */
+  function lockHint(box) {
+    let h = box.nextElementSibling;
+    if (!h || !h.classList.contains('lockhint')) { h = document.createElement('p'); h.className = 'lockhint'; h.setAttribute('aria-live', 'polite'); h.hidden = true; box.after(h); }
+    return h;
+  }
+  /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
+  function nextState(route, done) {
+    const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
+    if (!a) return;
+    a.classList.toggle('soft', !done);
+    let m = sec.querySelector('.next .pending');
+    if (!m) { m = document.createElement('span'); m.className = 'pending small'; m.textContent = 'Você ainda não passou nesta prática — pode seguir e voltar depois.'; a.before(m); }
+    m.hidden = !!done;
+  }
+
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
