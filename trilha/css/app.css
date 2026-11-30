@@ -284,7 +284,9 @@ body.noscroll{overflow:hidden}
 .stepper button{width:44px;height:44px}.stepper input{height:44px}
 .dstep{min-height:44px}
 select{min-height:44px}
-details summary{min-height:44px;display:flex;align-items:center}
+details summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:'▸';color:var(--muted)}details[open] summary::before{content:'▾'}
 .check .tg{width:100%}
 /* cabeçalho: contador "3/14" e status da calibração também no celular */
 .calicon{display:none;position:relative;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--s1);color:var(--muted);padding:0}
