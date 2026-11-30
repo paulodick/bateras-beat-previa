@@ -618,7 +618,7 @@ window.BB = (() => {
     const done = () => { const first = !S.welcomed; S.welcomed = true; save(); if (first && S.equip.setup === null && window.BBEquip) setTimeout(() => BBEquip.open(1, {first: true}), 60); };
     /* Treino livre fica fora dos 14 passos, mas o link direto vale do mesmo jeito */
     const f = r === 'treino' ? {r: 'treino', k: 'Treino'} : r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
-    $id('welGo').textContent = !f ? 'Começar pela postura' : f.r === 'treino' ? 'Continuar para o Treino livre' : 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f);
+    $id('welGo').textContent = !f ? 'Começar' : f.r === 'treino' ? 'Continuar para o Treino livre' : 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f);
     $id('welPost').hidden = !f; $id('welSkip').hidden = !!(f && f.r === 'marco');
     $id('welPost').onclick = () => { d.close(); done(); };
     $id('welGo').onclick = () => { d.close(); done(); if (!f) location.hash = 'postura'; };
