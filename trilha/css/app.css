@@ -326,3 +326,7 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 /* ---------- textos de teclado (kb) só no desktop; textos de toque (tc) só em aparelhos de toque ---------- */
 .tc{display:none}
 @media (hover:none) and (pointer:coarse){.kb{display:none!important}.tc{display:inline}}
+/* ---------- subtítulo (kicker): curto no celular; nenhum trecho quebra por dentro ---------- */
+.kicker .kl>span,.kicker .ks>span{white-space:nowrap}
+.kicker .ks{display:none}
+@media(max-width:767px){.kicker .kl{display:none}.kicker .ks{display:inline}}

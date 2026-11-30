@@ -215,7 +215,15 @@ window.BB = (() => {
       P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + stepName(pv) : '';
       N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + stepName(nx) : '';
       const sec = document.querySelector('[data-route="' + route + '"] .hero .kicker');
-      if (sec) sec.textContent = /Módulo/.test(cur.t) ? cur.t : cur.k === 'Postura' ? modT : modT + ' · ' + cur.lab;   /* sem "Postura e pegada · Postura" */
+      if (sec) {
+        /* subtítulo: versão longa no desktop e curta abaixo de 768 px ("Módulo 1 · Prática 1"), já que o tema está no título grande.
+           Cada trecho entre " · " não quebra por dentro, e palavra + número ficam juntos (espaço não separável). */
+        const md = cur.mod.split(' · ')[0];
+        const long = /Módulo/.test(cur.t) ? [cur.t] : cur.k === 'Postura' ? [md, cur.t] : [md, cur.t, cur.lab];
+        const short = cur.k === 'Postura' ? [md, 'Postura'] : cur.k === 'Desafio' ? [md, 'Desafio'] : [md, cur.lab];
+        const mk = (cls, parts) => { const w = document.createElement('span'); w.className = cls; parts.forEach((p, j) => { if (j) w.append(' · '); const x = document.createElement('span'); x.textContent = nbsp(p); w.appendChild(x); }); return w; };
+        sec.replaceChildren(mk('kl', long), mk('ks', short));
+      }
     }
     const nDone = FLAT.filter(x => isDone(x.r)).length, pct = Math.round(100 * nDone / FLAT.length);
     if ($id('progBar')) $id('progBar').style.width = pct + '%';
@@ -404,6 +412,7 @@ window.BB = (() => {
   /* ---------- critério de conclusão visível (Aulas e Postura) ---------- */
   const GOAL = 80;                                   /* % mínimo em cada exercício para concluir a Aula */
   function nextOf(r) { const i = FLAT.findIndex(x => x.r === r); return FLAT[i + 1] || null; }
+  const nbsp = t => t.replace(/(Módulo|Prática|Aula|Passo) (\d)/g, '$1\u00a0$2');   /* número nunca fica sozinho na linha */
   const stepName = f => (f.k === 'Postura' || f.k === 'Desafio' ? f.t : f.lab + ' · ' + f.t);
   /* link "Próximo passo" de uma Aula ou da Postura */
   function nextLink(r) {
