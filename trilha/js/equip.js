@@ -49,9 +49,8 @@ window.BBEquip = (() => {
     dlg.addEventListener('cancel', e => { e.preventDefault(); if (!calRun) later(); });
   }
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.addEventListener('click', fn); return b; };
-  function later() {   /* "Fazer depois": volta a aparecer uma vez, ao abrir a primeira Prática */
+  function later() {   /* "Fazer depois": continua disponível pela etiqueta do cabeçalho e pelo aviso da Prática */
     const e = E(); if (e.setup !== 'done') e.setup = 'later';
-    if (PRACTICES.includes(BB.route)) e.pracShown = true;   /* adiado já dentro de uma Prática: não reaparece na próxima */
     BB.save(); close();
   }
   function close() { stopCal(); if (dlg.open) dlg.close(); changed(); if (opts.after) { const f = opts.after; opts.after = null; f(); } }
@@ -202,11 +201,16 @@ window.BBEquip = (() => {
     opts.only3 = n === 3 && step === 3;
     render(); dlg.showModal();
   }
-  /* primeira Prática: se o aluno adiou o assistente, ele aparece de novo uma vez */
+  /* primeira vez numa Prática, no Desafio ou no Treino livre: o assistente aparece (depois de fechar as boas-vindas) */
   function atPractice(then) {
-    const e = E();
-    if (e.setup === 'later' && !e.pracShown) { e.pracShown = true; BB.save(); setTimeout(() => open(1, {after: then}), 300); return true; }
-    return false;
+    if (E().setup !== null) return false;
+    let calm = 0;
+    const t = setInterval(() => {
+      if (E().setup !== null || !PRACTICES.includes(BB.route)) { clearInterval(t); return; }
+      calm = document.querySelector('dialog[open]') ? 0 : calm + 1;
+      if (calm >= 2) { clearInterval(t); open(1, {after: then}); }
+    }, 250);
+    return true;
   }
 
   /* ao abrir uma Prática: assistente adiado aparece uma vez; com "Pad + microfone", o microfone liga sozinho (onde há modo microfone) */

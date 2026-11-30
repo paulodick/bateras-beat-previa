@@ -24,7 +24,7 @@ window.BB = (() => {
   if (!S.equip) {
     const tch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     S.equip = fresh || !S.welcomed ? {input: null, out: null, setup: null, pracShown: false}
-      : {input: tch ? 'tela' : 'teclado', out: S.mic && S.mic.out || null, setup: S.lat !== null ? 'done' : 'later', pracShown: false};
+      : {input: tch ? 'tela' : 'teclado', out: S.mic && S.mic.out || null, setup: S.lat !== null ? 'done' : null, pracShown: false};
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
@@ -284,7 +284,7 @@ window.BB = (() => {
     if (eq && window.BBEquip) { const st = BBEquip.status(); eq.querySelector('.eqt').textContent = st.txt; eq.classList.toggle('ok', st.ok); eq.setAttribute('aria-label', 'Seu equipamento: ' + st.txt + '. Abrir o assistente'); eq.title = st.txt + ' · trocar ou calibrar'; }
   }
   document.addEventListener('DOMContentLoaded', () => {
-    if ($id('eqChip')) $id('eqChip').addEventListener('click', () => window.BBEquip && BBEquip.open(1));
+    if ($id('eqChip')) $id('eqChip').addEventListener('click', () => window.BBEquip && BBEquip.open());
     if ($id('navOpen')) {
       $id('navOpen').addEventListener('click', openDrawer);
       $id('navClose').addEventListener('click', closeDrawer);
@@ -542,7 +542,7 @@ window.BB = (() => {
     const e = S.equip, inp = e.input, B = window.BBEquip, micOn = !!(window.BBMic && BBMic.on);
     const lat = inp === 'mic' ? S.latMic : S.lat;
     let txt = null, lbl = null, act = null;
-    if (!inp) { txt = 'Antes de tocar, diga como vai tocar e calibre. Leva menos de 1 minuto.'; lbl = 'Configurar'; act = () => B.open(1); }
+    if (!inp) { txt = 'Antes de tocar, diga como vai tocar e calibre. Leva menos de 1 minuto.'; lbl = 'Configurar'; act = () => B.open(); }
     else if (inp === 'mic' && !o.mic) txt = 'O microfone ainda não funciona nesta Prática. ' + (touch ? 'Toque nos pads da tela.' : 'Use o teclado: F e J' + (o.dyn ? ', R e U para os acentos.' : '.'));
     else if (inp === 'mic' && !micOn) {
       const er = B.micErr;
@@ -642,7 +642,7 @@ window.BB = (() => {
   function welcome(r) {
     const d = $id('welcome'); if (!d || d.open) return;
     /* depois das boas-vindas vem o assistente "Seu equipamento" (só se ainda não foi feito nem adiado) */
-    const done = () => { const first = !S.welcomed; S.welcomed = true; save(); if (first && S.equip.setup === null && window.BBEquip) setTimeout(() => BBEquip.open(1, {first: true}), 60); };
+    const done = () => { S.welcomed = true; save(); };   /* o assistente "Seu equipamento" fica para a primeira Prática */
     /* Treino livre fica fora dos 14 passos, mas o link direto vale do mesmo jeito */
     const f = r === 'treino' ? {r: 'treino', k: 'Treino'} : r && r !== 'postura' ? FLAT.find(x => x.r === r) : null;
     $id('welGo').textContent = !f ? 'Começar' : f.r === 'treino' ? 'Continuar para o Treino livre' : 'Continuar para ' + (f.k === 'Desafio' ? 'o ' : 'a ') + stepName(f);
