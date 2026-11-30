@@ -304,13 +304,12 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .score.big .cnt{font-size:15px}.score.big .bn{font-size:13px}
 .scoresplit{display:grid;gap:2px}
 .adjbtn{display:none}
-@media(max-width:767px){
-  .ex .adjbtn{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:44px;padding:0 14px;font-size:14px}
-  .ex .adjbtn::before{content:'▸'}.ex.adj-open .adjbtn::before{content:'▾'}
-  .ex .ctl{display:none}
-  .ex.adj-open .ctl{display:flex}
-  .scorebox{gap:6px}
-}
+/* "Ajustes · 60 BPM" recolhido em todas as larguras: o exercício mostra só título, instrução, partitura e os botões */
+.ex .adjbtn{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:44px;padding:0 14px;font-size:14px}
+.ex .adjbtn::before{content:'▸'}.ex.adj-open .adjbtn::before{content:'▾'}
+.ex .ctl{display:none}
+.ex.adj-open .ctl{display:flex}
+@media(max-width:767px){.scorebox{gap:6px}}
 /* ---------- critério de conclusão visível: meta no topo, selos e mensagem de conclusão ---------- */
 .goal{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s1);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .goal p{margin:0;font-size:15px;color:var(--muted);flex:1 1 260px}.goal b{color:var(--ink);font-weight:600}

@@ -241,11 +241,13 @@ const EX = [
   {sub: 2, title: 'Exercício 2 · Colcheias', txt: 'Duas notas por tempo. O metrônomo é o mesmo; você toca o dobro.'},
   {sub: 4, title: 'Exercício 3 · Semicolcheias', txt: 'Quatro notas por tempo. É o padrão da Prática 1, que começa a 50 BPM.'}
 ];
+/* instrução em uma linha: a primeira frase */
+const oneLine = t => { const m = t.match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : t; };
 function buildExercise(def, k) {
   const st = {bpm: 60, bars: 2, mode: 'extend', first: 'D'};
   const card = document.createElement('div'); card.className = 'card ex';
   card.innerHTML = '<div class="exhead"><h3></h3><span class="selo"></span></div><p class="muted small"></p>';
-  card.querySelector('h3').textContent = def.title; BB.setStk(card.querySelector('p'), def.txt);
+  card.querySelector('h3').textContent = def.title; BB.setStk(card.querySelector('p'), oneLine(def.txt));
   const seloEl = card.querySelector('.selo');
   const ctl = document.createElement('div'); ctl.className = 'ctl';
   const adj = adjust(card, ctl); adj.setBpm(st.bpm);
