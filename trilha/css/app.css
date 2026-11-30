@@ -341,3 +341,4 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
   .stepnav .count{min-width:34px;font-size:11px}
   .navbtn{padding:0 11px}
 }
+@media(max-width:359px){h1{font-size:36px}}   /* título grande um pouco menor em telas muito estreitas: nenhuma palavra sozinha na linha */
