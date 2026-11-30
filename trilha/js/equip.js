@@ -46,13 +46,30 @@ window.BBEquip = (() => {
     dlg = document.createElement('dialog'); dlg.className = 'dlg equip'; dlg.id = 'equip'; dlg.setAttribute('aria-labelledby', 'eqT');
     dlg.innerHTML = '<p class="kicker" id="eqK"></p><h2 id="eqT"></h2><div id="eqBody"></div><div class="row" id="eqRow"></div>';
     document.body.appendChild(dlg);
-    dlg.addEventListener('cancel', e => { e.preventDefault(); if (!calRun) later(); });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); if (step === 'tips') endTips(); else if (!calRun) later(); });
   }
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.addEventListener('click', fn); return b; };
-  function later() {   /* "Fazer depois": continua disponível pela etiqueta do cabeçalho e pelo aviso da Prática */
+  function later() {   /* "Fazer depois": as respostas já dadas ficam salvas; o assistente reabre no passo que falta */
     const e = E(); if (e.setup !== 'done') e.setup = 'later';
-    BB.save(); close();
+    BB.save();
+    if (opts.tour && !BB.S.tour) tips(0, false); else close();
   }
+  /* ---------- primeira Prática: "Como funciona a Prática" continua no mesmo diálogo ---------- */
+  let tipsDone = false;
+  function tips(k, ok) {
+    step = 'tips'; tipsDone = ok === undefined ? tipsDone : ok;
+    const S3 = BBTour.SCREENS, sc = S3[k], body = $('eqBody'), row = $('eqRow');
+    $('eqK').textContent = (tipsDone ? 'Pronto! ' : '') + 'Antes de tocar: 3 dicas rápidas · ' + (k + 1) + ' de ' + S3.length;
+    $('eqT').textContent = sc.t; body.innerHTML = sc.h;
+    const dots = document.createElement('div'); dots.className = 'tourdots'; dots.setAttribute('aria-hidden', 'true');
+    S3.forEach((_, j) => { const i = document.createElement('i'); if (j === k) i.className = 'on'; dots.appendChild(i); }); body.appendChild(dots);
+    row.innerHTML = '';
+    const nav = left(); if (k > 0) nav.append(btn('Voltar', 'btn', () => tips(k - 1)));
+    nav.append(k < S3.length - 1 ? btn('Próximo', 'btn cta', () => tips(k + 1)) : btn('Entendi', 'btn cta', endTips));
+    row.append(btn('Pular', 'linkbtn', endTips), nav);
+    nav.lastChild.focus();
+  }
+  function endTips() { BB.S.tour = true; BB.save(); close(); autoMic(); }
   function close() { stopCal(); if (dlg.open) dlg.close(); changed(); if (opts.after) { const f = opts.after; opts.after = null; f(); } }
 
   function render() {
@@ -108,14 +125,14 @@ window.BBEquip = (() => {
       const go = btn(calibrated() ? 'Calibrar de novo' : 'Começar a calibração', 'btn cta', () => calibrate());
       go.id = 'eqGo';
       row.append(opts.only3 ? btn('Fazer depois', 'linkbtn', () => { if (!calRun) later(); }) : left(btn('Voltar', 'linkbtn', () => { if (calRun) return; step = 2; render(); }), btn('Fazer depois', 'linkbtn', () => { if (!calRun) later(); })), go);
-      if (calibrated()) row.append(btn('Concluir', 'btn', finish));
+      if (calibrated()) row.append(btn(opts.tour && !BB.S.tour ? 'Continuar' : 'Concluir', 'btn', finish));
     }
     const f = dlg.querySelector('input:checked') || dlg.querySelector('#eqGo') || dlg.querySelector('input, .btn.cta');
     if (f) f.focus();
   }
   const left = (...b) => { const d = document.createElement('div'); d.className = 'eqleft'; d.append(...b); return d; };
   function setOut(v) { E().out = v; BB.S.mic.out = v; BB.save(); }
-  function finish() { E().setup = 'done'; BB.save(); close(); autoMic(); }
+  function finish() { E().setup = 'done'; BB.save(); if (opts.tour && !BB.S.tour) tips(0, true); else { close(); autoMic(); } }
 
   function midiBox() {
     const b = document.createElement('div'); b.className = 'eqmidi';
@@ -202,14 +219,15 @@ window.BBEquip = (() => {
     opts.only3 = n === 3 && step === 3;
     render(); dlg.showModal();
   }
-  /* primeira vez numa Prática, no Desafio ou no Treino livre: o assistente aparece (depois de fechar as boas-vindas) */
-  function atPractice(then) {
+  /* primeira vez numa Prática, no Desafio ou no Treino livre: o assistente aparece (depois de fechar as boas-vindas),
+     e "Como funciona a Prática" vem em seguida, no mesmo diálogo */
+  function atPractice() {
     if (E().setup !== null) return false;
     let calm = 0;
     const t = setInterval(() => {
       if (E().setup !== null || !PRACTICES.includes(BB.route)) { clearInterval(t); return; }
       calm = document.querySelector('dialog[open]') ? 0 : calm + 1;
-      if (calm >= 2) { clearInterval(t); open(undefined, {after: then}); }
+      if (calm >= 2) { clearInterval(t); open(undefined, {tour: !BB.S.tour}); }
     }, 250);
     return true;
   }
@@ -226,9 +244,8 @@ window.BBEquip = (() => {
   function onRoute() {
     pads();
     const r = BB.route; if (!PRACTICES.includes(r)) return;
-    const tour = () => { if (!BB.S.tour && window.BBTour) BBTour.auto(); };
-    if (atPractice(tour)) return;
-    autoMic(); tour();
+    if (atPractice()) return;
+    autoMic(); if (!BB.S.tour && window.BBTour) BBTour.auto();
   }
   window.addEventListener('hashchange', () => setTimeout(onRoute, 0));
   document.addEventListener('DOMContentLoaded', () => {
@@ -281,5 +298,5 @@ window.BBTour = (() => {
       if (calm >= 2) { clearInterval(t); open(); }
     }, 300);
   }
-  return {open, auto, get seen() { return !!BB.S.tour; }};
+  return {open, auto, SCREENS, get seen() { return !!BB.S.tour; }};
 })();
