@@ -316,6 +316,49 @@ window.BB = (() => {
     if (!h || !h.classList.contains('lockhint')) { h = document.createElement('p'); h.className = 'lockhint'; h.setAttribute('aria-live', 'polite'); h.hidden = true; box.after(h); }
     return h;
   }
+  /* critério único de tempo no app inteiro (aulas, práticas e resultado): diferença entre o toque e a nota.
+     Para o aluno aparece em palavras: Perfeito, Bom (os dois contam como "no tempo") e Fora do tempo. */
+  const TIMING = {perfeito: 25, bom: 50};
+  const judgeMs = ms => (Math.abs(ms) <= TIMING.perfeito ? 'perfeito' : Math.abs(ms) <= TIMING.bom ? 'bom' : 'fora');
+
+  /* uma frase do que melhorar, a partir do desempenho da passada */
+  function advice(o) {
+    /* o: {ok, prec, mean, troca, fora, miss, touched, dynBad, failed: [{k, txt}], okTip} */
+    if (!o.touched) return touch ? 'Não recebi nenhum toque. Toque nos pads Esquerda e Direita, embaixo da pista, ou confira a bateria MIDI.' : 'Não recebi nenhum toque. Confira as teclas F e J ou o pad.';
+    if (o.prec < .5) return 'Diminua a pressa: conte em voz alta e acerte o tempo antes de pensar na velocidade.';
+    const lado = Math.abs(o.mean) < 6 ? 'tocar mais regular: os toques ficam ora antes, ora depois do clique' : o.mean < 0 ? 'não adiantar: você está tocando antes do clique' : 'não atrasar: você está tocando depois do clique';
+    if (o.prec < .85) {
+      const c = [[o.troca, 'mão trocada: siga a cor da faixa (verde-água é a esquerda, azul é a direita)'], [o.dynBad || 0, 'forte e fraco' + (o.dynWhere ? ' (o trecho mais difícil foi ' + o.dynWhere + ')' : '') + ': acentos com a baqueta bem alta, fracas bem baixinhas'],
+        [o.fora, lado], [o.miss, 'não deixar notas passarem: toque todas, mesmo que alguma saia fora do tempo']].sort((a, b) => b[0] - a[0]);
+      return 'Está chegando. Foque em ' + c[0][1] + '.';
+    }
+    if (!o.ok && o.failed.length) return 'O tempo está bom, mas faltou ' + o.failed.map(f => f.txt).join(' e ') + '.';
+    return o.okTip;
+  }
+
+  /* cartão de resultado em destaque sobre a pista */
+  function resultCard(stage, o) {
+    let c = stage.querySelector('.gres');
+    if (!c) { c = document.createElement('div'); c.className = 'gres'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Resultado da passada'); stage.appendChild(c); }
+    c.innerHTML = '';
+    const h = document.createElement('h3'); h.className = o.ok ? 'ok' : 'no'; h.textContent = (o.ok ? '✓ ' : '') + o.head;
+    const st = document.createElement('div'); st.className = 'stars'; st.textContent = '★'.repeat(o.stars) + '☆'.repeat(3 - o.stars); st.setAttribute('aria-label', o.stars + ' de 3 estrelas');
+    const pt = document.createElement('p'); pt.className = 'pts'; pt.textContent = o.score.toLocaleString('pt-BR') + ' pontos';
+    const tip = document.createElement('p'); tip.className = 'tip'; tip.textContent = o.tip;
+    const nx = document.createElement('p'); nx.className = 'note'; nx.textContent = o.next;
+    const row = document.createElement('div'); row.className = 'row';
+    const again = document.createElement('button'); again.type = 'button'; again.className = 'btn cta'; again.textContent = 'Tentar de novo';
+    const det = document.createElement('button'); det.type = 'button'; det.className = 'btn'; det.textContent = 'Ver detalhes';
+    again.addEventListener('click', () => { hideResult(stage); o.retry(); });
+    det.addEventListener('click', () => {
+      hideResult(stage); const d = o.details; if (!d) return;
+      d.setAttribute('tabindex', '-1'); d.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'center'}); d.focus({preventScroll: true});
+    });
+    row.append(again, det); c.append(h, st, pt, tip, nx, row); c.hidden = false;
+    again.focus({preventScroll: true});
+  }
+  function hideResult(stage) { const c = stage && stage.querySelector('.gres'); if (c) c.hidden = true; }
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -327,5 +370,5 @@ window.BB = (() => {
   }
 
   function boot() { show(location.hash.slice(1) || 'postura'); }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, showStage, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();

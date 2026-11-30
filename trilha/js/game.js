@@ -27,7 +27,7 @@ function startRun(isProva) {
   }
   BB.click(t0 + 32 * beat, true); if (base) BB.tone(98, t0 + 32 * beat, .6, 'triangle', .38);
   run = {bpm, isProva, beat, t0, tEnd: t0 + 32 * beat, mute, notes, extra: 0, combo: 0, best: 0, score: 0};
-  mode = 'run'; fx = [];
+  mode = 'run'; fx = []; BB.hideResult(stage);
   $('g-res').innerHTML = '<p class="note">' + (isProva ? 'Prova a 100 BPM, sem pausa. Boa!' : 'Passada a ' + bpm + ' BPM.') + ' Esc cancela.</p>';
   ui(); BB.showStage(stage);
 }
@@ -36,7 +36,7 @@ function startCalib() {
   const ctx = BB.audio(), beat = 60 / 90, t0 = ctx.currentTime + .8, clicks = [];
   for (let i = 0; i < 16; i++) { clicks.push(t0 + i * beat); BB.click(t0 + i * beat, i % 4 === 0); }
   calib = {clicks, taps: [], end: t0 + 15 * beat + .6};
-  mode = 'calib'; ui(); BB.showStage(stage);
+  mode = 'calib'; BB.hideResult(stage); ui(); BB.showStage(stage);
 }
 function finishCalib() {
   const c = calib, offs = [];
@@ -68,23 +68,23 @@ function onHit(hand, tRaw, vel) {
   const t = tRaw - lat();
   let best = null, bd = 1;
   for (const n of run.notes) { if (n.res) continue; const d = t - n.t; if (Math.abs(d) < Math.abs(bd) && Math.abs(d) <= .12) { best = n; bd = d; } if (n.t > t + .12) break; }
-  if (!best) { run.extra++; run.combo = 0; pop('Sobrou', hand || 'D', '#ff4d5e'); return; }
+  if (!best) { run.extra++; run.combo = 0; pop('Toque a mais', hand || 'D', '#ff4d5e'); return; }
   if (!hand) { hand = best.hand; flash[hand === 'E' ? 0 : 1] = performance.now(); }
   const ms = bd * 1000; best.err = ms; if (vel) best.vel = vel;
   if (best.hand !== hand) { best.res = 'troca'; run.combo = 0; pop('Mão trocada', hand, '#ffb020'); return; }
   const a = Math.abs(ms);
-  best.res = a <= 20 ? 'perfeito' : a <= 45 ? 'bom' : 'fora';
-  if (best.res === 'fora') { run.combo = 0; pop(ms < 0 ? 'Adiantou' : 'Atrasou', hand, '#ff4d5e', ms); return; }
+  best.res = BB.judgeMs(a);
+  if (best.res === 'fora') { run.combo = 0; pop('Fora do tempo', hand, '#ff4d5e', ms < 0 ? 'adiantou' : 'atrasou'); return; }
   run.combo++; run.best = Math.max(run.best, run.combo);
   run.score += (best.res === 'perfeito' ? 100 : 50) * Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
-  pop(best.res === 'perfeito' ? 'Perfeito' : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee', ms);
+  pop(best.res === 'perfeito' ? 'Perfeito' : 'Bom', hand, best.res === 'perfeito' ? '#ffd166' : '#f5f1ee');
 }
-function pop(txt, hand, color, ms) { fx.push({txt, hand, color, ms, at: performance.now()}); if (fx.length > 8) fx.shift(); }
+function pop(txt, hand, color, sub) { fx.push({txt, hand, color, sub, at: performance.now()}); if (fx.length > 8) fx.shift(); }
 
 function finishRun() {
   const r = run, N = r.notes.length, g = G();
   const good = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom');
-  const prec = good.filter(n => Math.abs(n.err) <= 30).length / N;
+  const prec = good.length / N;   /* no tempo = Perfeito ou Bom (critério único, BB.TIMING) */
   const errs = good.map(n => n.err), mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 0;
   const sd = errs.length > 1 ? Math.sqrt(errs.reduce((a, b) => a + (b - mean) ** 2, 0) / (errs.length - 1)) : 0;
   const troca = r.notes.filter(n => n.res === 'troca').length, miss = r.notes.filter(n => n.res === 'falta').length + r.extra;
@@ -99,16 +99,16 @@ function finishRun() {
   }
   const c = r.isProva ? CRIT.prova : CRIT.treino;
   const checks = [
-    ['Precisão (até ±30 ms)', Math.round(prec * 100) + '%', '≥ ' + Math.round(c.prec * 100) + '%', prec >= c.prec],
-    ['Consistência (desvio)', Math.round(sd) + ' ms', '≤ ' + c.sd + ' ms', sd <= c.sd && errs.length > 1],
-    ['Faltas + sobras', String(miss), '≤ ' + c.miss, miss <= c.miss]];
-  if (r.mute) checks.push(['Andamento sem clique', drift === 99 ? 'sem toques' : (drift >= 0 ? '+' : '−') + Math.abs(drift).toFixed(1) + ' BPM', '≤ ±' + c.drift + ' BPM', drift !== 99 && Math.abs(drift) <= c.drift]);
+    ['No tempo (Perfeito ou Bom)', Math.round(prec * 100) + '%', '≥ ' + Math.round(c.prec * 100) + '%', prec >= c.prec, false, 'nt'],
+    ['Regularidade (desvio)', errs.length > 1 ? Math.round(sd) + ' ms' : '—', '≤ ' + c.sd + ' ms', sd <= c.sd && errs.length > 1, false, 'sd', errs.length < 2],
+    ['Faltas + toques a mais', String(miss), '≤ ' + c.miss, miss <= c.miss, false, 'miss']];
+  if (r.mute) checks.push(['Andamento sem clique', drift === 99 ? '—' : (Math.abs(drift) < .05 ? '' : drift > 0 ? '+' : '−') + Math.abs(drift).toFixed(1).replace('.', ',') + ' BPM', '≤ ±' + c.drift + ' BPM', drift !== 99 && Math.abs(drift) <= c.drift, false, 'drift', drift === 99]);
   let bal = null;
   const vD = good.filter(n => n.vel && n.hand === 'D').map(n => n.vel), vE = good.filter(n => n.vel && n.hand === 'E').map(n => n.vel);
   if (vD.length >= 8 && vE.length >= 8) {
     const mD = vD.reduce((a, b) => a + b, 0) / vD.length, mE = vE.reduce((a, b) => a + b, 0) / vE.length;
     bal = {mD, mE, diff: Math.abs(mD - mE) / Math.max(mD, mE)};
-    checks.push(['Força direita × esquerda' + (r.isProva ? '' : ' (aviso)'), Math.round(mD) + ' × ' + Math.round(mE) + ' (' + Math.round(bal.diff * 100) + '%)', '≤ 10%', bal.diff <= .1, !r.isProva]);
+    checks.push(['Força direita × esquerda' + (r.isProva ? '' : ' (aviso)'), Math.round(mD) + ' × ' + Math.round(mE) + ' (' + Math.round(bal.diff * 100) + '%)', '≤ 10%', bal.diff <= .1, !r.isProva, 'bal']);
   }
   const ok = checks.every(x => x[3] || x[4]);
   const stars = prec >= .95 ? 3 : prec >= .85 ? 2 : prec >= .7 ? 1 : 0;
@@ -126,23 +126,27 @@ function finishRun() {
     } else { head = 'Passada aprovada'; next = 'Mais 1 aprovada seguida libera o próximo degrau.'; }
   } else { g.streak = 0; head = 'Passada não aprovada'; next = 'O contador de passadas seguidas voltou a zero.'; }
   BB.save();
-  let tip;
-  if (troca >= 4) tip = 'Você trocou de mão ' + troca + ' vezes. Fale "direita, esquerda" baixinho e siga a cor da faixa.';
-  else if (mean < -12) tip = 'Você está adiantando (média −' + Math.abs(Math.round(mean)) + ' ms). Solte a baqueta e deixe o rebote trabalhar.';
-  else if (mean > 12) tip = 'Você está atrasando (média +' + Math.round(mean) + ' ms). Antecipe a subida da baqueta.';
-  else if (r.mute && drift !== null && Math.abs(drift) > c.drift) tip = drift > 0 ? 'Sem o clique você acelerou. Conte os tempos em voz alta nos compassos mudos.' : 'Sem o clique você desacelerou. Mantenha a pulsação com o pé.';
-  else if (bal && bal.diff > .1) tip = 'A mão ' + (bal.mD < bal.mE ? 'direita' : 'esquerda') + ' está mais fraca. Suba essa baqueta até a altura da outra.';
-  else if (sd > c.sd) tip = 'O tempo médio está bom, mas os toques variam muito. Fique mais neste BPM.';
-  else tip = ok ? 'Tempo firme. Continue assim.' : 'Quase lá. Repita a passada com calma.';
+  const fora = r.notes.filter(n => n.res === 'fora').length, touched = r.notes.some(n => n.res && n.res !== 'falta') || r.extra > 0;
+  /* tendência média: todos os toques que acharam uma nota (no tempo ou fora); negativo = adiantando */
+  const hitsAll = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom' || n.res === 'fora'), trend = hitsAll.length ? hitsAll.reduce((a, n) => a + n.err, 0) / hitsAll.length : 0;
+  const FAIL = {nt: 'mais notas no tempo (a meta é ' + Math.round(c.prec * 100) + '%)', sd: 'regularidade: os toques ainda variam muito de um para o outro', miss: 'menos faltas e toques a mais',
+    drift: 'segurar o andamento sem o clique (você ' + (drift > 0 ? 'acelerou' : 'desacelerou') + ')', bal: 'equilibrar a força das duas mãos', dyn: 'acertar forte e fraco', even: 'a 2ª nota do par sair tão forte quanto a 1ª'};
+  const failed = checks.filter(x => !x[3] && !x[4]).map(x => ({k: x[5], txt: FAIL[x[5]]}));
+  const okTip = trend < -12 ? 'Aprovado! Só cuidado para não adiantar: espere o clique.' : trend > 12 ? 'Aprovado! Só cuidado para não atrasar: antecipe a subida da baqueta.' : 'Tempo firme. Continue assim.';
+  const tip = BB.advice({ok, prec, mean: trend, troca, fora, miss, touched, dynBad: 0, dynWhere: '', failed, okTip});
   const res = $('g-res'); res.innerHTML = '';
   const h = document.createElement('h3'); h.className = ok ? 'ok' : 'no'; h.textContent = head; res.appendChild(h);
-  const s = document.createElement('div'); s.className = 'stars'; s.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + r.score.toLocaleString('pt-BR') + ' pts'; res.appendChild(s);
+  const s = document.createElement('div'); s.className = 'stars'; s.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + r.score.toLocaleString('pt-BR') + ' pontos'; res.appendChild(s);
   const tb = document.createElement('table');
-  checks.forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; const v = tr.insertCell(); v.textContent = x[1]; v.className = x[3] ? 'y' : (x[4] ? '' : 'n'); tr.insertCell().textContent = x[2]; });
-  [['Tendência média', (mean >= 0 ? '+' : '−') + Math.abs(Math.round(mean)) + ' ms'], ['Mãos trocadas', String(troca)], ['Maior sequência', String(r.best)]].forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
+  checks.forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; const v = tr.insertCell(); v.textContent = x[1]; v.className = x[6] ? '' : x[3] ? 'y' : (x[4] ? '' : 'n'); tr.insertCell().textContent = x[2]; });
+  const nP = r.notes.filter(n => n.res === 'perfeito').length, nB = r.notes.filter(n => n.res === 'bom').length;
+  [['Perfeito · Bom · Fora do tempo', nP + ' · ' + nB + ' · ' + fora], ['Tendência média', hitsAll.length ? (Math.abs(trend) < 6 ? (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (no centro)' : (trend > 0 ? '+' : '−') + Math.abs(Math.round(trend)) + ' ms (' + (trend > 0 ? 'atrasando' : 'adiantando') + ')') : '—'], ['Mãos trocadas', String(troca)], ['Maior sequência', String(r.best)]].forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; tr.insertCell(); });
   res.appendChild(tb);
   const p1 = document.createElement('p'); p1.className = 'note'; p1.style.cssText = 'color:var(--ink);margin-top:10px'; p1.textContent = tip; res.appendChild(p1);
   const p2 = document.createElement('p'); p2.className = 'note'; p2.textContent = next; res.appendChild(p2);
+  const p3 = document.createElement('p'); p3.className = 'note'; p3.textContent = 'Critério de tempo: Perfeito até ' + BB.TIMING.perfeito + ' ms e Bom até ' + BB.TIMING.bom + ' ms de diferença; acima disso, Fora do tempo.'; res.appendChild(p3);
+  const isProva = r.isProva;
+  BB.resultCard(stage, {ok, head, stars, score: r.score, tip, next, retry: () => startRun(isProva), details: res});
   mode = 'idle'; run = null; ui();
 }
 function abort() {
@@ -252,7 +256,7 @@ function draw() {
   fx.forEach(f => {
     const k = (nowp - f.at) / 700, x = f.hand === 'E' ? lx + laneW / 2 : rx + laneW / 2;
     g.globalAlpha = 1 - k; g.fillStyle = f.color; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(f.txt.toUpperCase(), x, hitY - 26 - k * 30);
-    if (f.ms !== undefined) { g.font = '500 12px Inter, sans-serif'; g.fillText((f.ms >= 0 ? '+' : '−') + Math.abs(Math.round(f.ms)) + ' ms', x, hitY - 8 - k * 30); }
+    if (f.sub) { g.font = '500 12px Inter, sans-serif'; g.fillText(f.sub, x, hitY - 8 - k * 30); }
     g.globalAlpha = 1;
   });
 }
@@ -301,5 +305,5 @@ BB.init('game', () => {
   showCal(); ui();
   requestAnimationFrame(loop);
 });
-BB.on('game', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: abort, enter: () => { if (cv) ui(); }});
+BB.on('game', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); }, enter: () => { if (cv) ui(); }});
 })();

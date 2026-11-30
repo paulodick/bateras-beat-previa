@@ -154,7 +154,7 @@ function onHit(hand, t) {
   cur.ev.forEach(e => { if (!e.res) { const d = t - e.t; if (Math.abs(d) < Math.abs(bd) && Math.abs(d) <= .09) { best = e; bd = d; } } });
   if (!best) return;
   if (!hand) hand = best.hand;
-  best.res = hand !== best.hand ? 'swap' : Math.abs(bd) <= .07 ? 'good' : 'miss';
+  best.res = hand !== best.hand ? 'swap' : BB.judgeMs(bd * 1000) !== 'fora' ? 'good' : 'miss';   /* no tempo = Perfeito ou Bom */
   if (best.g) best.g.classList.add(best.res);
 }
 
