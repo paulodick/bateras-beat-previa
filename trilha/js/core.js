@@ -128,7 +128,7 @@ window.BB = (() => {
       const bind = () => { midi.names = []; acc.inputs.forEach(i => { i.onmidimessage = onMidi; midi.names.push(i.name); }); refreshTop(); midiNotify({}); };
       acc.onstatechange = bind; bind(); audio();
       return midi.names.length ? '' : 'Nenhuma bateria encontrada. Confira o cabo USB e o driver.';
-    } catch (err) { return 'O navegador bloqueou o MIDI nesta página. Abra a versão baixada no Google Chrome.'; }
+    } catch (err) { return 'O navegador bloqueou o MIDI. Use o Google Chrome e permita o acesso quando ele pedir.'; }
   }
 
   /* trilha do curso: módulos > temas > passos. Padrão de nomes: "Aula N" (teoria) e "Prática N" (game); "Desafio" no fim do módulo */
@@ -154,7 +154,8 @@ window.BB = (() => {
     return r === 'aula' ? !!S.aulaBest : !!S[r + 'Best'];
   };
   const stateOf = r => (isDone(r) ? 'done' : started(r) ? 'doing' : 'todo');
-  const STATE_TXT = {done: 'concluído', doing: 'em andamento', todo: 'não iniciado'};
+  /* estado no menu, concordando com o nome do passo: Aula, Prática e Postura (femininos); Desafio (masculino) */
+  const stateTxt = (st, k) => { const m = k === 'Desafio'; return st === 'done' ? (m ? 'concluído' : 'concluída') : st === 'doing' ? 'em andamento' : (m ? 'não iniciado' : 'não iniciada'); };
   const $id = id => document.getElementById(id);
   const ico = {done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
   function nextTodo() { const f = FLAT.find(x => !isDone(x.r)); return f ? f.r : FLAT[FLAT.length - 1].r; }
@@ -178,7 +179,7 @@ window.BB = (() => {
         it.steps.forEach(([r, k]) => {
           const a = document.createElement('a'); a.href = '#' + r; a.className = 'dstep'; const st = stateOf(r);
           a.classList.add(st); if (r === route) { a.classList.add('here'); a.setAttribute('aria-current', 'page'); }
-          a.innerHTML = '<i></i><span></span><small></small>'; a.children[1].textContent = k;   /* no menu: "2 · Toque simples → Aula | Prática" */ a.children[2].textContent = STATE_TXT[st];
+          a.innerHTML = '<i></i><span></span><small></small>'; a.children[1].textContent = k;   /* no menu: "2 · Toque simples → Aula | Prática" */ a.children[2].textContent = stateTxt(st, k);
           if (st === 'done') a.firstChild.innerHTML = ico.done;
           a.addEventListener('click', () => closeDrawer());
           row.appendChild(a);
@@ -211,14 +212,14 @@ window.BB = (() => {
       $id('navCount').textContent = (i + 1) + ' / ' + FLAT.length;
       const pv = FLAT[i - 1], nx = FLAT[i + 1];
       const P = $id('navPrev'), N = $id('navNext');
-      P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + pv.lab + ' · ' + pv.t : '';
-      N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + nx.lab + ' · ' + nx.t : '';
+      P.href = pv ? '#' + pv.r : '#'; P.classList.toggle('off', !pv); P.setAttribute('aria-disabled', String(!pv)); P.title = pv ? 'Anterior: ' + stepName(pv) : '';
+      N.href = nx ? '#' + nx.r : '#'; N.classList.toggle('off', !nx); N.setAttribute('aria-disabled', String(!nx)); N.title = nx ? 'Próximo: ' + stepName(nx) : '';
       const sec = document.querySelector('[data-route="' + route + '"] .hero .kicker');
-      if (sec) sec.textContent = /Módulo/.test(cur.t) ? cur.t : modT + ' · ' + cur.lab;
+      if (sec) sec.textContent = /Módulo/.test(cur.t) ? cur.t : cur.k === 'Postura' ? modT : modT + ' · ' + cur.lab;   /* sem "Postura e pegada · Postura" */
     }
     const nDone = FLAT.filter(x => isDone(x.r)).length, pct = Math.round(100 * nDone / FLAT.length);
     if ($id('progBar')) $id('progBar').style.width = pct + '%';
-    if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + f.lab + ' · ' + f.t; }
+    if ($id('dPct')) { $id('dPct').textContent = pct + '%'; $id('dRing').style.setProperty('--p', pct); $id('dDone').textContent = nDone + ' de ' + FLAT.length + ' passos'; const nt = nextTodo(); $id('dCont').href = '#' + nt; const f = FLAT.find(x => x.r === nt); $id('dCont').textContent = nDone === FLAT.length ? 'Revisar' : 'Continuar: ' + stepName(f); }
     if ($id('drawer') && !$id('drawer').hidden) buildDrawer();
     const c = $id('chipLat');
     if (c) c.textContent = S.lat === null ? 'Sem calibração' : 'Atraso ' + S.lat + ' ms';
