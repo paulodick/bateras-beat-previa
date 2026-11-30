@@ -463,3 +463,4 @@ body.show-pads .g-layout .pads{display:grid}
 .tour .row{justify-content:space-between;align-items:center}
 .welp{font-size:16px;margin:0 0 10px}
 .adjs.more{margin-top:12px}.adjs.extras{margin-top:16px}
+.eqleft{display:flex;gap:14px;align-items:center}

@@ -90,7 +90,7 @@ window.BBEquip = (() => {
       body.appendChild(list);
       if (e.out === 'bt') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'O Bluetooth atrasa o som e varia um pouco: a calibração compensa, mas a precisão é maior com fio.'; body.appendChild(n); }
       if (e.out === 'alto' && e.input === 'mic') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Sem fone, o clique vaza no microfone: na calibração eu meço esse som para não confundir com o pad.' + (iOS ? ' No iPhone, se o som do app ficar baixo com o microfone ligado, use fone.' : ''); body.appendChild(n); }
-      row.append(btn('Voltar', 'linkbtn', () => { step = 1; render(); }), btn('Continuar', 'btn cta', () => { if (!e.out) return; step = 3; render(); }));
+      row.append(left(btn('Voltar', 'linkbtn', () => { step = 1; render(); }), btn('Fazer depois', 'linkbtn', later)), btn('Continuar', 'btn cta', () => { if (!e.out) return; step = 3; render(); }));
       row.lastChild.disabled = !e.out;
     } else {
       $('eqT').textContent = 'Calibração';
@@ -108,12 +108,13 @@ window.BBEquip = (() => {
       body.append(pad, dots, msg);
       const go = btn(calibrated() ? 'Calibrar de novo' : 'Começar a calibração', 'btn cta', () => calibrate());
       go.id = 'eqGo';
-      row.append(btn(opts.only3 ? 'Fazer depois' : 'Voltar', 'linkbtn', () => { if (calRun) return; if (opts.only3) later(); else { step = 2; render(); } }), go);
+      row.append(opts.only3 ? btn('Fazer depois', 'linkbtn', () => { if (!calRun) later(); }) : left(btn('Voltar', 'linkbtn', () => { if (calRun) return; step = 2; render(); }), btn('Fazer depois', 'linkbtn', () => { if (!calRun) later(); })), go);
       if (calibrated()) row.append(btn('Concluir', 'btn', finish));
     }
     const f = dlg.querySelector('input:checked') || dlg.querySelector('#eqGo') || dlg.querySelector('input, .btn.cta');
     if (f) f.focus();
   }
+  const left = (...b) => { const d = document.createElement('div'); d.className = 'eqleft'; d.append(...b); return d; };
   function setOut(v) { E().out = v; BB.S.mic.out = v; BB.save(); }
   function finish() { E().setup = 'done'; BB.save(); close(); autoMic(); }
 
