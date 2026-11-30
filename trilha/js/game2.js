@@ -2,9 +2,10 @@
 /* motor das Práticas e do Desafio: cfg = {route, prefix, key, steps, prova, hand(i), acc(i), part, dyn, even} */
 window.BBGame = function (cfg) {
 const P = cfg.prefix, $ = id => document.getElementById(id.replace(/^h-/, P + '-'));
-const STEPS = cfg.steps, PROVA = cfg.prova, BARS = cfg.bars || 8, SUB = cfg.sub || 4, MUTE = cfg.mute || [4, 6], DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
+const STEPS = cfg.steps, PROVA = cfg.prova, MUTE = cfg.mute || [4, 6], FREE = cfg.free;   /* free: Treino livre (padrão, BPM e duração escolhidos; sem degraus) */
+let BARS = cfg.bars || 8, SUB = cfg.sub || 4, DYN = !!cfg.dyn, HAND = cfg.hand || (i => i % 2 === 0 ? 'D' : 'E');
 const CRIT = {treino: {prec: .85, sd: 25, miss: 4, drift: 5, dyn: .85}, prova: {prec: .90, sd: 18, miss: 2, drift: 3, dyn: .90}};
-const ACC = cfg.acc || (() => false), PART = cfg.part;
+let ACC = cfg.acc || (() => false), PART = cfg.part;
 const CH = [[98, [196, 246.9, 293.7]], [73.4, [146.8, 185, 220, 261.6]]];
 const G = () => BB.S[cfg.key];
 let mode = 'idle', run = null, calib = null, fx = [], flash = [0, 0];
@@ -12,6 +13,7 @@ const lat = () => (BB.S.lat || 0) / 1000;
 const needCalib = () => (window.BBMic && BBMic.on ? BB.S.latMic === null : BB.S.lat === null);
 
 function startRun(isProva) {
+  if (FREE) { startFree(false); return; }
   if (mode !== 'idle') return;
   if (isProva && !(G().done || G().passed.includes(STEPS.length - 1))) return;
   const ctx = BB.audio();
@@ -109,6 +111,7 @@ function popMiss(hand) {
 }
 
 function finishRun() {
+  if (FREE) { finishFree(); return; }
   const r = run, N = r.notes.length, g = G();
   const good = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom');
   const naoOuvi = r.notes.filter(n => n.res === 'naoouvi').length;   /* microfone em dúvida: fora da conta, não é erro de tempo */
@@ -186,13 +189,108 @@ function finishRun() {
   BB.lastRun = r;                       /* última passada (gráfico de detalhes e testes) */
   mode = 'idle'; run = null; ui();
 }
+/* ---------- Treino livre: o mesmo motor, com notas e cliques gerados aos poucos (duração livre e teste de velocidade) ---------- */
+function applyPat() { const p = FREE.get().pat; SUB = p.sub || 4; HAND = p.hand || (i => i % 2 === 0 ? 'D' : 'E'); ACC = p.acc || (() => false); DYN = !!p.dyn; PART = null; }
+function startFree(speed) {
+  if (mode !== 'idle') return;
+  applyPat();
+  const sel = FREE.get(), ctx = BB.audio(), bpm = speed ? sel.bpm : sel.bpm, beat = 60 / bpm, t0 = ctx.currentTime + .7 + 4 * beat;
+  for (let b = 0; b < 4; b++) BB.click(t0 - (4 - b) * beat, b === 0);
+  const mic = !!(window.BBMic && BBMic.on);
+  const total = speed || !sel.dur ? Infinity : Math.max(2, Math.round(sel.dur * bpm / 240));
+  run = {free: true, speed: !!speed, pat: sel.pat, dur: speed ? null : sel.dur, mic, micForce: !!BB.S.mic.accThr, bpm, bpm0: bpm, isProva: false, beat, t0, tEnd: Infinity, mute: null,
+    notes: [], extras: [], extra: 0, combo: 0, best: 0, score: 0, bars: [], total, nextBar: 0, nextT: t0, segs: [], stopAt: null};
+  genAhead(t0);
+  BB.curRun = run; mode = 'run'; fx = []; BB.hideResult(stage); if (window.BBChart) BBChart.clear(stage);
+  $('h-res').innerHTML = '<p class="note">' + (speed ? 'Descubra seu limite: começa a ' + bpm + ' BPM e sobe 4 BPM a cada 2 compassos, até o tempo ou a regularidade caírem.' : sel.pat.name + ' a ' + bpm + ' BPM' + (sel.dur ? '' : ', sem tempo para acabar') + '.') + (BB.touch ? ' Toque em Parar para ver o resultado.' : ' Esc para e mostra o resultado.') + '</p>';
+  ui(); BB.showStage(stage);
+}
+const bpmAt = b => (run.speed ? Math.min(240, run.bpm0 + 4 * Math.floor(b / 2)) : run.bpm0);
+function genAhead(now) {
+  while (run.nextBar < run.total && run.nextBar < 2000 && run.nextT < now + 2.5) {
+    const b = run.nextBar, bpm = bpmAt(b), beat = 60 / bpm, six = beat / SUB, t = run.nextT;
+    run.bars.push({t, beat, bpm});
+    for (let j = 0; j < 4 * SUB; j++) { const i = b * 4 * SUB + j, h = HAND(i); if (h) run.notes.push({t: t + j * six, hand: h, acc: ACC(i), res: null, err: 0, dyn: null, bar: b}); }
+    for (let k = 0; k < 4; k++) BB.click(t + k * beat, k === 0);
+    run.nextT = t + 4 * beat; run.nextBar++; run.bpm = bpm; run.beat = beat;
+    if (run.mic) BBMic.setNoteGap(six);
+    if (run.nextBar === run.total) { BB.click(run.nextT, true); run.tEnd = run.nextT; }
+  }
+}
+/* teste de velocidade: avalia cada trecho de 2 compassos assim que ele termina */
+function speedCheck(t) {
+  const k = run.segs.length, b1 = 2 * k + 1, B = run.bars[b1];
+  if (!B || t < B.t + 4 * B.beat + .15) return;
+  const ns = run.notes.filter(n => n.bar === 2 * k || n.bar === b1), good = ns.filter(n => n.res === 'perfeito' || n.res === 'bom'), no = ns.filter(n => n.res === 'naoouvi').length;
+  const errs = good.map(n => n.err), m = errs.reduce((a, b) => a + b, 0) / Math.max(1, errs.length);
+  const sd = errs.length > 1 ? Math.sqrt(errs.reduce((a, b) => a + (b - m) ** 2, 0) / (errs.length - 1)) : 99;
+  const seg = {bpm: B.bpm, prec: good.length / Math.max(1, ns.length - no), sd, end: B.t + 4 * B.beat};
+  seg.ok = seg.prec >= .85 && seg.sd <= CRIT.treino.sd; run.segs.push(seg);
+  if (!seg.ok || (seg.bpm >= 240 && run.segs.filter(x => x.bpm >= 240 && x.ok).length >= 1)) { run.stopAt = seg.end; BB.stopAll(); finishRun(); }
+}
+/* parar o Treino livre: avalia o que já foi tocado (se der para avaliar) */
+function stopFree() {
+  if (mode !== 'run' || !run || !run.free) return false;
+  const t = BB.now() - lat(), played = run.notes.filter(n => n.t < t - .12).length;
+  if (played < 8) return false;
+  run.stopAt = t; BB.stopAll(); finishRun(); return true;
+}
+function finishFree() {
+  const r = run, cut = r.stopAt === null ? Infinity : r.stopAt;
+  r.notes = r.notes.filter(n => n.t <= cut - (n.res ? 0 : .12));
+  r.notes.forEach(n => { if (!n.res) n.res = 'falta'; });
+  r.extras = r.extras.filter(x => x.t <= cut); r.extra = r.extras.length;
+  r.bars = r.bars.filter(b => b.t < Math.min(cut, r.tEnd) - 1e-6);
+  const lb = r.bars[r.bars.length - 1]; r.tEnd = lb ? Math.min(r.tEnd, lb.t + 4 * lb.beat) : r.t0 + 1;
+  if (r.stopAt !== null && cut < r.tEnd) r.tEnd = Math.max(cut, r.notes.length ? r.notes[r.notes.length - 1].t + .05 : cut);
+  const N = r.notes.length, good = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom'), naoOuvi = r.notes.filter(n => n.res === 'naoouvi').length;
+  const prec = good.length / Math.max(1, N - naoOuvi), errs = good.map(n => n.err), mean = errs.reduce((a, b) => a + b, 0) / Math.max(1, errs.length);
+  const sd = errs.length > 1 ? Math.sqrt(errs.reduce((a, b) => a + (b - mean) ** 2, 0) / (errs.length - 1)) : 0;
+  const miss = r.notes.filter(n => n.res === 'falta').length + r.extra, troca = r.notes.filter(n => n.res === 'troca').length, fora = r.notes.filter(n => n.res === 'fora').length;
+  const hitsAll = r.notes.filter(n => n.res === 'perfeito' || n.res === 'bom' || n.res === 'fora'), trend = hitsAll.length ? hitsAll.reduce((a, n) => a + n.err, 0) / hitsAll.length : 0;
+  const hitN = r.notes.filter(n => n.dyn !== null), dynPct = hitN.filter(n => n.dyn).length / Math.max(1, N - naoOuvi);
+  const secs = Math.max(0, Math.min(cut, r.tEnd) - r.t0);
+  const out = FREE.done(r, {N, prec, sd, miss, trend, dynPct: DYN && !(r.mic && !r.micForce) ? dynPct : null, secs, segs: r.segs});
+  const sc = out.dynPct !== null && out.dynPct !== undefined ? Math.min(prec, out.dynPct) : prec, stars = sc >= .95 ? 3 : sc >= .85 ? 2 : sc >= .7 ? 1 : 0;
+  const res = $('h-res'); res.innerHTML = '';
+  const h = document.createElement('h3'); h.className = out.ok ? 'ok' : 'no'; h.textContent = out.head; res.appendChild(h);
+  const s = document.createElement('div'); s.className = 'stars'; s.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + r.score.toLocaleString('pt-BR') + ' pontos'; res.appendChild(s);
+  const tb = document.createElement('table');
+  const mm = Math.floor(secs / 60), ss = Math.round(secs % 60);
+  [['Padrão', r.pat.name], [r.speed ? 'Andamento' : 'BPM', r.speed ? r.bpm0 + ' a ' + (r.segs.length ? r.segs[r.segs.length - 1].bpm : r.bpm0) + ' BPM' : String(r.bpm0)], ['Tempo tocado', (mm ? mm + ' min ' : '') + ss + ' s'],
+    ['No tempo (Perfeito ou Bom)', Math.round(prec * 100) + '%'], ['Regularidade (desvio)', errs.length > 1 ? Math.round(sd) + ' ms' : '—'], ['Faltas + toques a mais', String(miss)],
+    ['Perfeito · Bom · Fora do tempo', good.filter(n => n.res === 'perfeito').length + ' · ' + good.filter(n => n.res === 'bom').length + ' · ' + fora],
+    ['Tendência média', hitsAll.length ? (Math.round(trend) > 0 ? '+' : Math.round(trend) < 0 ? '−' : '') + Math.abs(Math.round(trend)) + ' ms (' + (Math.abs(trend) < 6 ? 'no centro' : trend > 0 ? 'atrasando' : 'adiantando') + ')' : '—']]
+    .concat(out.dynPct !== null && out.dynPct !== undefined ? [['Forte e fraco certos', Math.round(out.dynPct * 100) + '%']] : [], [['Mãos trocadas', r.mic ? 'mão não avaliada no modo microfone' : String(troca)], ['Maior sequência', String(r.best)]])
+    .forEach(x => { const tr = tb.insertRow(); tr.insertCell().textContent = x[0]; tr.insertCell().textContent = x[1]; });
+  res.appendChild(tb);
+  if (r.speed && r.segs.length) {
+    const t2 = document.createElement('table'); t2.className = 'segs'; t2.setAttribute('aria-label', 'Cada trecho de 2 compassos');
+    const hd = t2.insertRow(); ['BPM', 'No tempo', 'Regularidade', ''].forEach(x => { const th = document.createElement('th'); th.textContent = x; hd.appendChild(th); });
+    r.segs.forEach(g => { const tr = t2.insertRow(); tr.insertCell().textContent = g.bpm; tr.insertCell().textContent = Math.round(g.prec * 100) + '%'; tr.insertCell().textContent = g.sd >= 99 ? '—' : Math.round(g.sd) + ' ms'; const c = tr.insertCell(); c.textContent = g.ok ? '✓' : '✗'; c.className = g.ok ? 'y' : 'n'; });
+    res.appendChild(t2);
+  }
+  [out.tip, out.next].filter(Boolean).forEach((txt, i) => { const p = document.createElement('p'); p.className = 'note'; if (!i) p.style.cssText = 'color:var(--ink);margin-top:10px'; p.textContent = txt; res.appendChild(p); });
+  if (r.mic) { const pm = document.createElement('p'); pm.className = 'note'; pm.textContent = 'Modo microfone: a mão não é avaliada.' + (naoOuvi ? ' ' + naoOuvi + ' toque(s) eu não ouvi com certeza e ficaram fora da conta.' : ''); res.appendChild(pm); }
+  if (window.BBChart) BBChart.place(stage, r, res);
+  const sp = r.speed;
+  BB.resultCard(stage, {ok: out.ok, head: out.head, stars, score: r.score, tip: out.tip, next: out.next || '', retry: () => startFree(sp), details: res});
+  BB.lastRun = r; mode = 'idle'; run = null; ui();
+}
 function abort() {
   if (mode === 'idle') return;
   BB.stopAll(); mode = 'idle'; run = null; calib = null; if (window.BBMic) BBMic.raw = false;
-  $('h-res').innerHTML = '<p class="note">Passada cancelada.</p>'; ui();
+  $('h-res').innerHTML = '<p class="note">' + (FREE ? 'Treino cancelado.' : 'Passada cancelada.') + '</p>'; ui();
 }
 
 function ui() {
+  if (FREE) {
+    const busy = mode !== 'idle', nc = needCalib(); if (!busy) applyPat();
+    $('h-calb').disabled = busy; $('h-calb').className = 'btn' + (nc ? ' cta main' : '');
+    $('h-run').className = 'btn' + (busy || nc ? '' : ' light');
+    $('h-run').textContent = busy ? (mode === 'run' ? 'Parar e ver o resultado' : 'Parar') + (BB.touch ? '' : ' (Esc)') : 'Começar' + (BB.touch ? '' : ' (Espaço)');
+    FREE.ui(busy, nc); midiPanel({}); return;
+  }
   const busy = mode !== 'idle', g = G(), box = $('h-steps'), last = STEPS.length - 1;
   const provaOpen = g.done || g.passed.includes(last);
   box.innerHTML = '';
@@ -240,8 +338,9 @@ function draw() {
   g.textAlign = 'center';
   if (run) {
     const muted = run.mute && tv >= run.mute[0] && tv < run.mute[1];
-    for (let b = -4; b <= BARS * 4; b++) {
-      const t = run.t0 + b * run.beat, y = hitY - (t - tv) * pps;
+    const grid = run.free ? [-4, -3, -2, -1].map(k => [run.t0 + k * 60 / run.bpm0, k]).concat(...run.bars.map((B, j) => [0, 1, 2, 3].map(k => [B.t + k * B.beat, k]))) : null;
+    for (let b = -4; b <= (run.free ? grid.length - 5 : BARS * 4); b++) {
+      const t = run.free ? grid[b + 4][0] : run.t0 + b * run.beat, y = hitY - (t - tv) * pps;
       if (y < TOP || y > H || (run.mute && t >= run.mute[0] && t < run.mute[1])) continue;
       g.fillStyle = b % 4 === 0 ? 'rgba(245,241,238,.28)' : 'rgba(245,241,238,.08)'; g.fillRect(lx, y, rx + laneW - lx, b % 4 === 0 ? 2 : 1);
     }
@@ -257,7 +356,7 @@ function draw() {
       g.globalAlpha = 1;
       g.fillStyle = n.res === 'falta' ? '#2a0508' : n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 ' + (n.acc ? 20 : DYN ? 13 : 16) + 'px "Bebas Neue", sans-serif'; g.fillText(n.acc ? n.hand + ' >' : n.hand, x + laneW / 2, y + (n.acc ? 7 : DYN ? 4.5 : 5.5));
     }
-    if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / run.beat); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
+    if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / (run.free ? 60 / run.bpm0 : run.beat)); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
     if (muted) {
       g.fillStyle = 'rgba(13,11,12,.6)'; g.fillRect(lx, TOP, rx + laneW - lx, hitY - TOP - 10);
       g.fillStyle = '#f5f1ee'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
@@ -272,20 +371,29 @@ function draw() {
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
     const cardOpen = stage.querySelector('.gres:not([hidden])');   /* com o cartão de resultado aberto, nada de texto por trás */
-    if (!cardOpen) g.fillText(needCalib() ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
+    if (!cardOpen) g.fillText(needCalib() ? 'Comece pela calibração do atraso' : FREE ? (BB.touch ? 'Toque em Começar' : 'Aperte Espaço para começar') : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
   }
   /* faixa de topo: as notas passam por baixo dela e os rótulos nunca ficam cobertos */
   g.fillStyle = 'rgba(13,11,12,.94)'; g.fillRect(0, 0, W, TOP);
   g.fillStyle = 'rgba(245,241,238,.12)'; g.fillRect(0, TOP, W, 1);
   if (run) {
+    if (run.free) {
+      let bi = 0; run.bars.forEach((B, j) => { if (B.t <= tv) bi = j; }); const B = run.bars[bi], el = Math.max(0, tv - run.t0);
+      g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif';
+      g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + (bi + 1) + (run.total < Infinity ? ' de ' + run.total : '') + ' · ' + Math.floor(el / 60) + ':' + String(Math.floor(el % 60)).padStart(2, '0'), 12, 22);
+      g.fillStyle = '#ffd166'; g.font = '600 12px Inter, sans-serif'; g.fillText(run.speed ? (B ? B.bpm : run.bpm0) + ' BPM' + (run.segs.length ? ' · limite limpo até agora: ' + (run.segs.filter(x => x.ok).map(x => x.bpm).pop() || '—') : '') : run.bpm0 + ' BPM', 12, 42);
+    } else {
     const bar = Math.max(0, Math.min(BARS, Math.floor((tv - run.t0) / (4 * run.beat)) + 1));
     g.textAlign = 'left'; g.fillStyle = '#b8aeae'; g.font = '600 13px Inter, sans-serif'; g.fillText(tv < run.t0 ? 'Contagem' : 'Compasso ' + bar + ' de ' + BARS, 12, 22);
     if (tv >= run.t0 && bar >= 1) { g.fillStyle = '#ffd166'; g.font = '600 12px Inter, sans-serif'; g.fillText(PART[bar - 1], 12, 42); }
+    }
     g.textAlign = 'right'; g.fillStyle = '#f5f1ee'; g.font = '400 26px "Bebas Neue", sans-serif'; g.fillText(run.score.toLocaleString('pt-BR') + ' PTS', W - 12, 25);
     const mult = Math.min(4, Math.pow(2, Math.floor(run.combo / 16)));
     g.font = '600 12px Inter, sans-serif'; g.fillStyle = mult > 1 ? '#ffd166' : '#b8aeae'; g.fillText('sequência ' + run.combo + (mult > 1 ? '  ×' + mult : ''), W - 12, 42);
-    const p = Math.max(0, Math.min(1, (tv - run.t0) / (run.tEnd - run.t0)));
-    g.fillStyle = 'rgba(245,241,238,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = '#d00018'; g.fillRect(0, 0, W * p, 4);
+    if (run.tEnd < Infinity) {
+      const p = Math.max(0, Math.min(1, (tv - run.t0) / (run.tEnd - run.t0)));
+      g.fillStyle = 'rgba(245,241,238,.1)'; g.fillRect(0, 0, W, 4); g.fillStyle = '#d00018'; g.fillRect(0, 0, W * p, 4);
+    }
   }
   g.textAlign = 'center'; g.fillStyle = '#d8cfcf';
   const labL = BB.touch ? 'ESQUERDA' : 'ESQUERDA · ' + (DYN ? 'F / R' : 'F'), labR = BB.touch ? 'DIREITA' : 'DIREITA · ' + (DYN ? 'J / U' : 'J');
@@ -311,8 +419,10 @@ function loop() {
   if (BB.route === cfg.route) {
     if (mode === 'run' && run) {
       const h = BB.now(), t = h - lat();
+      if (run.free) genAhead(BB.ctx.currentTime);
       for (const n of run.notes) { if (n.t > t - .12) break; if (!n.res) { if (n.doubt) { n.res = 'naoouvi'; pop('Não ouvi', n.hand, '#b8aeae'); } else { n.res = 'falta'; run.combo = 0; popMiss(n.hand); } } }
-      if (h > run.tEnd + .35 + lat()) finishRun();
+      if (run && run.speed) speedCheck(t);
+      if (run && mode === 'run' && h > run.tEnd + .35 + lat()) finishRun();
     } else if (mode === 'calib' && BB.ctx && BB.ctx.currentTime > calib.end) finishCalib();
     draw();
   }
@@ -331,10 +441,11 @@ BB.init(cfg.route, () => {
   /* durante a calibração, tocar no círculo (em qualquer ponto da pista) conta como toque */
   cv.addEventListener('pointerdown', e => { if (mode !== 'calib') return; e.preventDefault(); onHit(null, BB.evTime(e)); });
   new ResizeObserver(() => { dpr = Math.min(2, window.devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }).observe(stage);
-  $('h-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') abort(); else startRun(false); });   /* durante a passada, o botão é "Parar" */
-  $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
+  $('h-run').addEventListener('click', e => { e.currentTarget.blur(); if (mode !== 'idle') { if (!stopFree()) abort(); } else startRun(false); });   /* durante a passada, o botão é "Parar" */
+  if ($('h-prova')) $('h-prova').addEventListener('click', e => { e.currentTarget.blur(); startRun(true); });
   $('h-calb').addEventListener('click', e => { e.currentTarget.blur(); startCalib(); });
-  BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
+  if (FREE) FREE.bind({refresh: () => { if (mode === 'idle') { applyPat(); ui(); } }, speed: () => { startFree(true); }, get mode() { return mode; }});
+  else BB.bindReset($('h-reset'), cfg.key, () => { $('h-res').innerHTML = '<p class="note">Progresso desta prática zerado.</p>'; BB.hideResult(stage); ui(); });
   $('h-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('h-midiInfo').textContent = msg; });
   if ($('h-accR')) { const vt = () => $('h-accR').setAttribute('aria-valuetext', 'força ' + BB.S.accVel + ' de 127');
     $('h-accR').value = BB.S.accVel; $('h-accO').textContent = BB.S.accVel; vt();
@@ -346,7 +457,7 @@ BB.init(cfg.route, () => {
   showCal(); ui();
   requestAnimationFrame(loop);
 });
-BB.on(cfg.route, {hit: onHit, doubt: onDoubt, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); if (window.BBMic) BBMic.stop(); }, enter: () => { if (cv) { showCal(); ui(); } }});
+BB.on(cfg.route, {hit: onHit, doubt: onDoubt, space: () => { if (mode === 'idle') startRun(false); }, esc: () => { if (!stopFree()) abort(); }, leave: () => { abort(); BB.hideResult(stage); if (window.BBMic) BBMic.stop(); }, enter: () => { if (cv) { showCal(); ui(); } }});
 };
 
 /* Prática 2: acentos no toque simples */

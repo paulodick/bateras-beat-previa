@@ -908,6 +908,61 @@
   </div>
   <div class="next"><a href="#aula6" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula 6</a></div>
 </div></section>
+
+<!-- TREINO LIVRE (fora dos 14 passos; não conta no progresso) -->
+<section class="route" data-route="treino" hidden><div class="wrap">
+  <section class="hero">
+    <p class="kicker">Fora da trilha · não conta no progresso</p>
+    <h1>Treino livre</h1>
+    <p class="lead">Escolha um padrão das aulas, o BPM (30 a 240) e quanto tempo quer tocar. Ou descubra seu limite: o andamento sobe 4 BPM a cada 2 compassos até o tempo ou a regularidade caírem.</p>
+  </section>
+  <div class="g-layout">
+    <section>
+      <div class="gstage" id="f-stage"><canvas role="img" id="f-cv" aria-label="Pista de notas: faixa da mão esquerda e da mão direita"></canvas></div>
+      <div class="pads four">
+        <button type="button" class="lf" id="f-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
+        <button type="button" class="l" id="f-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
+        <button type="button" class="r" id="f-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
+        <button type="button" class="rf" id="f-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
+      </div>
+    </section>
+    <aside class="card panel">
+      <div class="fset">
+      <label class="fine fsel">Padrão<select id="f-pat"></select></label>
+      <div class="bpmrow">
+        <button type="button" class="btn round" id="f-minus" aria-label="Diminuir 1 BPM">−</button>
+        <div class="big"><span id="f-bpm">80</span><small>BPM</small></div>
+        <button type="button" class="btn round" id="f-plus" aria-label="Aumentar 1 BPM">+</button>
+      </div>
+      <input type="range" id="f-bpmR" min="30" max="240" step="1" value="80" aria-label="Andamento em BPM">
+      <div class="fdur"><span class="fine" id="f-durL">Duração</span>
+        <div class="seg" role="radiogroup" aria-labelledby="f-durL">
+          <label><input type="radio" name="f-dur" value="30"><span>30 s</span></label>
+          <label><input type="radio" name="f-dur" value="60"><span>1 min</span></label>
+          <label><input type="radio" name="f-dur" value="120"><span>2 min</span></label>
+          <label><input type="radio" name="f-dur" value="300"><span>5 min</span></label>
+          <label><input type="radio" name="f-dur" value="0"><span>Livre</span></label>
+        </div>
+      </div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn light" id="f-run">Começar<span class="kb"> (Espaço)</span></button>
+        <button type="button" class="btn" id="f-speed">Descubra seu limite<small></small></button>
+        <button type="button" class="btn" id="f-calb">Calibrar atraso</button>
+      </div>
+      <div class="calib" id="f-cal"></div>
+      <div style="display:grid;gap:8px">
+        <button type="button" class="btn" id="f-midiBtn">Conectar bateria eletrônica (MIDI)</button>
+        <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="f-accO">80</output><input type="range" id="f-accR" aria-label="Força mínima do acento na bateria MIDI" min="40" max="120" step="1" value="80"></label>
+        <p class="note" id="f-midiInfo"></p>
+        <p class="note" id="f-midiInfoX"></p>
+      </div>
+      <div class="res" id="f-res" aria-live="polite"><p class="note">O resultado e o gráfico de cada treino aparecem aqui. Nada disso muda o seu progresso no curso.</p></div>
+      <div class="frec" id="f-rec"></div>
+      <button type="button" class="linkbtn" id="f-reset">Apagar recordes do Treino livre</button>
+    </aside>
+  </div>
+</div></section>
 </main>
 <script src="js/core.js"></script>
 <script src="js/mic.js"></script>
@@ -922,6 +977,7 @@
 <script src="js/licao4.js"></script>
 <script src="js/licao5.js"></script>
 <script src="js/licao6.js"></script>
+<script src="js/treino.js"></script>
 <script>BB.boot();</script>
 </body>
 </html>

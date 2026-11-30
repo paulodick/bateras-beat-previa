@@ -33,4 +33,9 @@ BBGame({route: 'game6', prefix: 'w', key: 'game6', steps: [50, 60, 70, 80, 90], 
   acc: i => i % 8 === (Math.floor(i / 16) < 2 || (Math.floor(i / 16) >= 4 && Math.floor(i / 16) < 6) ? 4 : 6),
   part: ['Rulo de 5 alternado', 'Rulo de 5 alternado', 'Rulo de 7', 'Rulo de 7', 'Rulo de 5', 'Rulo de 5', 'Rulo de 7', 'Rulo de 7'],
   partNames: ['rulo de 5', 'rulo de 7', 'rulo de 5 sem clique', 'rulo de 7']});
+/* padrões para o Treino livre */
+(window.BBPat = window.BBPat || []).push({id: 'rulo5', grp: 'Rulos', name: 'Rulo de 5 alternado', sub: 4, hand: i => five(i, 'D', true), acc: i => i % 8 === 4, dyn: true},
+  {id: 'rulo7', grp: 'Rulos', name: 'Rulo de 7 em semicolcheias, alternado', sub: 4, hand: i => seven16(i, 'D', true), acc: i => i % 8 === 6, dyn: true},
+  {id: 'rulo7t', grp: 'Rulos', name: 'Rulo de 7 em tercinas', sub: 3, hand: i => seven(i, 'D', true), acc: i => i % 12 === 6, dyn: true},
+  {id: 'rulo5c', grp: 'Rulos', name: 'Rulo de 5 sem pausa', sub: 4, hand: i => R5c[i % 10], acc: i => i % 5 === 4, dyn: true});
 })();

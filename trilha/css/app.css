@@ -377,3 +377,28 @@ details summary::before{content:'▸';color:var(--muted)}details[open] summary::
 .chartsum{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
 .chartsum li{margin:3px 0}
 .chartsum li.chartlead{color:var(--ink);list-style:none;margin-left:-18px;margin-top:8px}
+/* Treino livre */
+.fsel{display:grid;gap:6px;font-weight:600}
+.fsel select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--ink);font:500 15px Inter,sans-serif;padding:0 10px;width:100%}
+.fsel select:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.bpmrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bpmrow .big{text-align:center;flex:1}
+.btn.round{width:48px;min-width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1}
+#f-bpmR{width:100%}
+.fdur{display:grid;gap:6px}
+.fdur .seg{flex-wrap:wrap;justify-content:space-between}
+.fdur .seg span{padding:8px 10px}
+.res table.segs{margin-top:12px}
+.res table.segs th{text-align:left;font:600 12px Inter,sans-serif;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+.res table.segs th:not(:first-child){text-align:right}
+.frec{border-top:1px solid var(--line);padding-top:12px}
+.frec h3{margin:0 0 6px;font-size:15px}
+.recclean{margin:0 0 6px}
+.recclean b{color:var(--gold)}
+.recbest{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.recbest li{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--s1)}
+.dfree{display:grid;gap:2px;margin:6px 0 10px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.dfree small{color:var(--muted);font-size:12px}
+.dfree.here,.dfree:hover{border-color:var(--ink)}
+.fset{display:grid;gap:14px}
+@media(max-width:767px){.g-layout section>.fset{margin-bottom:14px}}

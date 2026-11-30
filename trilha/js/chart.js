@@ -7,7 +7,7 @@ window.BBChart = (function () {
   const HN = {E: 'esquerda', D: 'direita'};
   const HIT = r => r === 'perfeito' || r === 'bom' || r === 'fora' || r === 'troca';
   const el = (tag, at, par) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (par) par.appendChild(e); return e; };
-  const ms = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)) + ' ms';
+  const ms = v => { const k = Math.round(v); return (k > 0 ? '+' : k < 0 ? '−' : '') + Math.abs(k) + ' ms'; };
   const num = v => String(Math.round(v));
   const mean = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
   const sdev = a => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
@@ -18,16 +18,16 @@ window.BBChart = (function () {
     return {n: notes.length, hits: hits.length, good: good.length, mean: mean(errs), sd: sdev(good.map(n => n.err)),
       miss: notes.filter(n => !n.res || n.res === 'falta').length, naoouvi: notes.filter(n => n.res === 'naoouvi').length};
   }
-  const trendTxt = m => Math.abs(m) < 6 ? 'no centro' : m < 0 ? 'adiantando' : 'atrasando';
+  const trendTxt = m => Math.abs(Math.round(m)) < 6 ? 'no centro' : m < 0 ? 'adiantando' : 'atrasando';
 
   function render(r, avail) {
     const box = document.createElement('div'); box.className = 'chart';
     const notes = r.notes, N = notes.length, mic = !!r.mic, extras = r.extras || [];
-    const bar = r.beat * 4, nBars = Math.max(1, Math.round((r.tEnd - r.t0) / bar)) || Math.ceil((notes[N - 1].t - r.t0 + 1e-6) / bar);
+    const bar = r.beat * 4, barT = r.bars ? r.bars.map(b => b.t) : Array.from({length: Math.max(1, Math.round((r.tEnd - r.t0) / bar))}, (_, b) => r.t0 + b * bar), nBars = barT.length;
     const lanes = mic ? [{key: 'mic', name: 'Todos os toques', notes, col: COL.mic}]
       : ['E', 'D'].map(h => ({key: h, name: 'Mão ' + HN[h], notes: notes.filter(n => (n.played || n.hand) === h), col: COL[h]}));
     /* geometria: 6 px por nota, faixa de ±100 ms (acima disso fica preso na borda, com seta) */
-    const PX = Math.max(5, Math.min(8, ((avail || 0) - 76) / N)), L = 44, R = 12, W = L + R + Math.max(Math.round(N * PX), 320), LH = 132, TOP = 22, GAP = 30, LIM = 100;
+    const PX = N > 400 ? Math.max(1.2, 3600 / N) : Math.max(5, Math.min(8, ((avail || 0) - 76) / N)), K = PX < 4 ? .7 : 1, L = 44, R = 12, W = L + R + Math.max(Math.round(N * PX), 320), LH = 132, TOP = 22, GAP = 30, LIM = 100;
     const H = TOP + lanes.length * LH + (lanes.length - 1) * GAP + 26;
     const span = r.tEnd - r.t0, xOf = t => L + (t - r.t0) / span * (W - L - R);
     const svg = el('svg', {width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true', focusable: 'false'});
@@ -40,7 +40,7 @@ window.BBChart = (function () {
       el('rect', {x: L, y: yOf(-BB.TIMING.perfeito), width: W - L - R, height: (2 * BB.TIMING.perfeito) * sc, fill: '#3ad07a', 'fill-opacity': .1}, svg);
       el('line', {x1: L, x2: W - R, y1: mid, y2: mid, stroke: '#3ad07a', 'stroke-opacity': .5, 'stroke-width': 1}, svg);
       el('rect', {x: L, y: y0, width: W - L - R, height: LH, fill: 'none', stroke: '#2a2224'}, svg);
-      for (let b = 0; b <= nBars; b++) { const x = xOf(r.t0 + b * bar); el('line', {x1: x, x2: x, y1: y0, y2: y0 + LH, stroke: '#ffffff', 'stroke-opacity': b % 4 === 0 ? .22 : .1}, svg); }
+      const bw = (W - L - R) / nBars; for (let b = 0; b <= nBars; b++) { if (bw < 6 && b % 4 && b !== nBars) continue; const x = xOf(b < nBars ? barT[b] : r.tEnd); el('line', {x1: x, x2: x, y1: y0, y2: y0 + LH, stroke: '#ffffff', 'stroke-opacity': b % 4 === 0 ? .22 : .1}, svg); }
       lab(L - 6, yOf(-LIM) + 9, '−' + LIM, {'text-anchor': 'end'}); lab(L - 6, mid + 4, '0', {'text-anchor': 'end'}); lab(L - 6, yOf(LIM) - 2, '+' + LIM, {'text-anchor': 'end'});
       lab(W - R - 4, y0 + 12, '↑ adiantado', {'font-size': 10, 'text-anchor': 'end'}); lab(W - R - 4, y0 + LH - 12, '↓ atrasado', {'font-size': 10, 'text-anchor': 'end'});
       /* extras (cinza), no desvio até a nota mais próxima */
@@ -53,14 +53,15 @@ window.BBChart = (function () {
         const cx = xOf(n.t);
         if (!n.res || n.res === 'falta') { el('rect', {x: cx - 2, y: y0 + LH - 9, width: 4, height: 7, rx: 1, fill: COL.miss}, svg); return; }
         if (n.res === 'naoouvi') { el('rect', {x: cx - 2, y: y0 + LH - 9, width: 4, height: 7, rx: 1, fill: 'none', stroke: COL.extra}, svg); return; }
-        const cy = yOf(n.err), rad = n.acc ? 3.8 : 2.6, out = Math.abs(n.err) > LIM;
+        const cy = yOf(n.err), rad = (n.acc ? 3.8 : 2.6) * K, out = Math.abs(n.err) > LIM;
         if (out) { const up = n.err < 0, yy = up ? y0 + 2 : y0 + LH - 2; el('path', {d: 'M' + (cx - 3.5) + ' ' + (up ? yy + 6 : yy - 6) + 'L' + cx + ' ' + yy + 'L' + (cx + 3.5) + ' ' + (up ? yy + 6 : yy - 6) + 'Z', fill: ln.col}, svg); return; }
         if (n.res === 'troca' || n.dyn === false) el('circle', {cx, cy, r: rad, fill: 'none', stroke: n.res === 'troca' ? '#ffb020' : ln.col, 'stroke-width': 1.5}, svg);
         else el('circle', {cx, cy, r: rad, fill: ln.col}, svg);
       });
     });
-    for (let b = 0; b < nBars; b++) lab(xOf(r.t0 + (b + .5) * bar), H - 8, String(b + 1), {'text-anchor': 'middle', 'font-size': 10});
-    lab(L - 6, H - 8, 'comp.', {'text-anchor': 'end', 'font-size': 10});
+    const bw = (W - L - R) / nBars, per = r.speed ? 2 : 1, step = per * Math.max(1, Math.ceil(26 / (bw * per)));
+    for (let b = 0; b < nBars; b += step) { const e = b + per < nBars ? barT[b + per] : r.tEnd; lab(xOf((barT[b] + e) / 2), H - 8, r.speed ? String(r.bars[b].bpm) : String(b + 1), {'text-anchor': 'middle', 'font-size': 10}); }
+    lab(L - 6, H - 8, r.speed ? 'BPM' : 'comp.', {'text-anchor': 'end', 'font-size': 10});
 
     const h4 = document.createElement('h4'); h4.textContent = 'Seus toques, nota por nota'; box.appendChild(h4);
     const scr = document.createElement('div'); scr.className = 'chartscroll'; scr.tabIndex = 0; scr.setAttribute('role', 'img');

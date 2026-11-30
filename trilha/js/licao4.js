@@ -38,4 +38,9 @@ BBGame({route: 'game4', prefix: 'q', key: 'game4', steps: [50, 60, 70, 80, 90], 
   acc: i => { const b = Math.floor(i / 16); return b >= 6 ? false : i % 4 === 0; },
   part: ['Paradiddle com acento', 'Paradiddle com acento', 'Simples × paradiddle', 'Simples × paradiddle', 'Paradiddle com acento', 'Paradiddle com acento', 'Paradiddle sem acento', 'Paradiddle sem acento'],
   partNames: ['paradiddle com acento', 'simples × paradiddle', 'paradiddle sem clique', 'paradiddle sem acento']});
+/* padrões para o Treino livre */
+(window.BBPat = window.BBPat || []).push({id: 'duploacc', grp: 'Toque duplo', name: 'Duplo com acento no 1', sub: 4, hand: i => dbl(i, 'D'), acc: i => i % 4 === 0, dyn: true},
+  {id: 'para', grp: 'Paradiddle', name: 'Paradiddle sem acento', sub: 4, hand: i => para(i, 'D')},
+  {id: 'paraacc', grp: 'Paradiddle', name: 'Paradiddle com acento no 1', sub: 4, hand: i => para(i, 'D'), acc: i => i % 4 === 0, dyn: true},
+  {id: 'parainv', grp: 'Paradiddle', name: 'Paradiddle invertido, acento no 1', sub: 4, hand: i => inv(i, 'D'), acc: i => i % 4 === 0, dyn: true});
 })();

@@ -13,6 +13,8 @@ window.BB = (() => {
   /* novo (v3): modo microfone — calibração própria (latMic, ms), saída de som escolhida, sensibilidade, limiar de acento e vazamento do clique */
   if (S.latMic === undefined) S.latMic = null;
   if (!S.mic) S.mic = {sens: 5, out: null, accThr: null, clickLvl: null, clickDelay: null};
+  /* novo (v4): Treino livre — escolhas e recordes por padrão (fora do progresso do curso) */
+  if (!S.treino) S.treino = {pat: 'simples', bpm: 80, dur: 60, rec: {}, hist: []};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refreshTop(); };
 
   /* áudio */
@@ -65,7 +67,7 @@ window.BB = (() => {
   function evTime(e) { const t = e.timeStamp; return heard(t > 0 && t <= performance.now() + 5 ? t : performance.now()); }
 
   /* rotas */
-  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4', 'aula5', 'game5', 'aula6', 'game6'], inits = {}, inited = {}, handlers = {};
+  const routes = ['postura', 'aula', 'game', 'aula2', 'game2', 'aula3', 'game3', 'marco', 'aula4', 'game4', 'aula5', 'game5', 'aula6', 'game6', 'treino'], inits = {}, inited = {}, handlers = {};
   let route = null, booted = false;
   const init = (r, fn) => { inits[r] = fn; };
   const on = (r, h) => { handlers[r] = h; };
@@ -83,6 +85,7 @@ window.BB = (() => {
     refreshTop();
     window.scrollTo(0, 0);
     const cur = FLAT.find(x => x.r === r);
+    if (r === 'treino') document.title = 'Treino livre — BeatMaster';
     if (cur) document.title = (cur.k === 'Postura' || cur.k === 'Desafio' ? cur.t : cur.lab + ' · ' + cur.t) + ' — BeatMaster';
     /* leva o foco ao título do passo (menos na abertura da página) */
     const h1 = document.querySelector('[data-route="' + r + '"] h1');
@@ -202,6 +205,11 @@ window.BB = (() => {
       });
       sec.appendChild(ol); box.appendChild(sec);
     });
+    /* abaixo dos módulos, fora dos 14 passos */
+    const fr = document.createElement('a'); fr.href = '#treino'; fr.className = 'dfree' + (route === 'treino' ? ' here' : '');
+    if (route === 'treino') fr.setAttribute('aria-current', 'page');
+    fr.innerHTML = '<b>Treino livre</b><small>Escolha o padrão, o BPM e a duração. Não conta no progresso do curso.</small>';
+    fr.addEventListener('click', () => closeDrawer()); box.appendChild(fr);
   }
   let lastFocus = null;
   function openDrawer() {
@@ -219,6 +227,10 @@ window.BB = (() => {
   }
   function refreshTop() {
     const i = FLAT.findIndex(x => x.r === route), cur = FLAT[i];
+    if (route === 'treino' && $id('wMod')) {   /* fora da trilha: sem contador de passos nem setas */
+      $id('wMod').textContent = 'Fora da trilha'; $id('wTit').textContent = 'Treino livre'; $id('navCount').textContent = '—';
+      [$id('navPrev'), $id('navNext')].forEach(a => { a.href = '#'; a.classList.add('off'); a.setAttribute('aria-disabled', 'true'); a.title = ''; });
+    }
     if (cur && $id('wMod')) {
       const modT = /Módulo/.test(cur.t) ? cur.t : cur.mod.split(' · ')[0] + ' · ' + cur.t;   /* evita "Módulo 1 · Desafio do Módulo 1" */
       $id('wMod').textContent = modT;
@@ -313,9 +325,12 @@ window.BB = (() => {
     const apply = () => document.querySelectorAll('.g-layout').forEach(L => {
       const sec = L.querySelector(':scope > section'), btns = L.querySelector('.btns');
       if (!sec || !btns) return;
-      if (!L._mark) { L._mark = document.createComment('btns'); btns.parentNode.insertBefore(L._mark, btns); }
-      if (mq.matches) { if (btns.parentNode !== sec) sec.insertBefore(btns, sec.firstChild); }
-      else if (btns.previousSibling !== L._mark) L._mark.parentNode.insertBefore(btns, L._mark.nextSibling);
+      /* Treino livre: as escolhas (padrão, BPM, duração) sobem junto, antes dos botões */
+      [btns, L.querySelector('.fset')].filter(Boolean).forEach(el => {
+        if (!el._mark) { el._mark = document.createComment('mv'); el.parentNode.insertBefore(el._mark, el); }
+        if (mq.matches) { if (el.parentNode !== sec) sec.insertBefore(el, sec.firstChild); }
+        else if (el.previousSibling !== el._mark) el._mark.parentNode.insertBefore(el, el._mark.nextSibling);
+      });
     });
     if (mq.addEventListener) mq.addEventListener('change', apply); else mq.addListener(apply);
     apply();

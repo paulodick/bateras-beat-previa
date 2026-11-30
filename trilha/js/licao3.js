@@ -20,4 +20,8 @@ BBAula({route: 'aula3', prefix: 'c',
 BBGame({route: 'game3', prefix: 'i', key: 'game3', steps: [50, 60, 70, 80, 90], prova: 90, even: true,
   hand: i => { const b = Math.floor(i / 16); return b < 2 || (b >= 4 && b < 6) ? dbl(i, 'D') : b < 4 ? (Math.floor(i / 4) % 2 === 0 ? sgl(i, 'D') : dbl(i, 'D')) : dbl(i, 'E'); },
   part: ['Duplo · D D E E', 'Duplo · D D E E', 'Simples × duplo', 'Simples × duplo', 'Duplo · D D E E', 'Duplo · D D E E', 'Duplo · E E D D', 'Duplo · E E D D']});
+/* padrões para o Treino livre (as mesmas definições da aula) */
+(window.BBPat = window.BBPat || []).push({id: 'duplo', grp: 'Toque duplo', name: 'Toque duplo · D D E E', sub: 4, hand: i => dbl(i, 'D')},
+  {id: 'simdup', grp: 'Toque duplo', name: 'Simples × duplo a cada tempo', sub: 4, hand: i => (Math.floor(i / 4) % 2 === 0 ? sgl(i, 'D') : dbl(i, 'D'))},
+  {id: 'duplo2', grp: 'Toque duplo', name: 'Duplo com acento na 2ª nota', sub: 4, hand: i => dbl(i, 'D'), acc: i => i % 2 === 1, dyn: true});
 })();

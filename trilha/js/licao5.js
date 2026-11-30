@@ -24,4 +24,10 @@ BBGame({route: 'game5', prefix: 'u', key: 'game5', sub: 3, steps: [60, 70, 80, 9
   acc: i => { const b = Math.floor(i / 12); return b >= 2 && b < 4 ? i % 3 !== 1 : i % 3 === 0; },
   part: ['Acento no 1', 'Acento no 1', 'Shuffle: 1 e a', 'Shuffle: 1 e a', 'Acento no 1', 'Acento no 1', 'A direita conduz', 'A direita conduz'],
   partNames: ['acento no 1', 'shuffle', 'acento no 1 sem clique', 'a direita conduz']});
+/* padrões para o Treino livre */
+(window.BBPat = window.BBPat || []).push({id: 'terc', grp: 'Tercinas', name: 'Tercinas em toque simples', sub: 3, hand: i => alt(i, 'D')},
+  {id: 'tercacc', grp: 'Tercinas', name: 'Tercinas, acento no 1', sub: 3, hand: i => alt(i, 'D'), acc: i => i % 3 === 0, dyn: true},
+  {id: 'shuffle', grp: 'Tercinas', name: 'Shuffle: acento no 1 e no a', sub: 3, hand: i => alt(i, 'D'), acc: i => i % 3 !== 1, dyn: true},
+  {id: 'lead', grp: 'Tercinas', name: 'A direita conduz (D E D), acento no 1', sub: 3, hand: i => lead(i, 'D'), acc: i => i % 3 === 0, dyn: true},
+  {id: 'tres2', grp: 'Tercinas', name: '3 contra 2', sub: 3, hand: i => alt(i, 'D'), acc: i => i % 2 === 0, dyn: true});
 })();
