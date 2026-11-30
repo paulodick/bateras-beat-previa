@@ -55,11 +55,8 @@ function finishCalib() {
 }
 function showCal() {
   const S = BB.S;
-  if (S.lat === null) { $('h-cal').textContent = 'Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som.'; $('h-cal').className = 'calib warn'; return; }
-  let m = 'Atraso calibrado: ' + S.lat + ' ms (sua reação ao clique mais o do teclado ou da bateria). Ele é descontado de cada toque.';
-  if (S.lat > 120) m += ' Está alto: se o fone for Bluetooth, troque por um com fio.';
-  else if (S.calSpread > 45) m += ' Seus toques variaram bastante: repita com calma.';
-  $('h-cal').textContent = m; $('h-cal').className = S.lat > 120 || S.calSpread > 45 ? 'calib warn' : 'calib';
+  BB.calBox($('h-cal'), () => startCalib());
+  BB.refreshTop();                      /* ícone e chip "Sem calibração" do cabeçalho atualizam na hora */
 }
 
 function onHit(hand, tRaw, vel, acc) {
@@ -186,10 +183,12 @@ function ui() {
   /* prova: desativada até liberar; quando libera, vira o botão principal */
   const pb = $('h-prova');
   pb.disabled = busy || !provaOpen;
-  pb.className = 'btn' + (provaOpen ? ' cta main' : '');
+  const needCal = BB.S.lat === null;
+  pb.className = 'btn' + (provaOpen ? ' cta' + (needCal ? '' : ' main') : '');
+  $('h-calb').className = 'btn' + (needCal ? ' cta main' : '');
   pb.innerHTML = ''; pb.append('Fazer a prova a ' + PROVA + ' BPM');
   if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
-  $('h-run').className = 'btn' + (provaOpen ? '' : ' light');
+  $('h-run').className = 'btn' + (provaOpen || needCal ? '' : ' light');
   $('h-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : BB.touch ? 'Tocando…' : 'Tocando… (Esc cancela)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
   BB.nextState(cfg.route, g.done);
 }

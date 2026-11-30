@@ -53,12 +53,9 @@ function finishCalib() {
 }
 function showCal() {
   const S = BB.S;
-  if (S.lat === null) return;
-  let m = 'Atraso calibrado: ' + S.lat + ' ms (sua reação ao clique mais o do teclado ou da bateria). Ele é descontado de cada toque.';
-  if (S.lat > 120) m += ' Está alto: se o fone for Bluetooth, troque por um com fio.';
-  else if (S.calSpread > 45) m += ' Seus toques variaram bastante: repita com calma.';
-  $('g-cal').textContent = m; $('g-cal').className = S.lat > 120 || S.calSpread > 45 ? 'calib warn' : 'calib';
-  $('g-latR').value = S.lat; $('g-latO').textContent = S.lat + ' ms'; $('g-latR').setAttribute('aria-valuetext', S.lat + ' milissegundos');
+  BB.calBox($('g-cal'), () => startCalib());
+  if (S.lat !== null) { $('g-latR').value = S.lat; $('g-latO').textContent = S.lat + ' ms'; $('g-latR').setAttribute('aria-valuetext', S.lat + ' milissegundos'); }
+  BB.refreshTop();                      /* ícone e chip "Sem calibração" do cabeçalho atualizam na hora */
 }
 
 function onHit(hand, tRaw, vel) {
@@ -178,10 +175,12 @@ function ui() {
   /* prova: desativada até liberar; quando libera, vira o botão principal */
   const pb = $('g-prova');
   pb.disabled = busy || !provaOpen;
-  pb.className = 'btn' + (provaOpen ? ' cta main' : '');
+  const needCal = BB.S.lat === null;
+  pb.className = 'btn' + (provaOpen ? ' cta' + (needCal ? '' : ' main') : '');
+  $('g-calb').className = 'btn' + (needCal ? ' cta main' : '');
   pb.innerHTML = ''; pb.append('Fazer a prova a 100 BPM');
   if (!provaOpen) { const sm = document.createElement('small'); sm.textContent = 'Libera depois de passar em ' + STEPS[last] + ' BPM'; pb.appendChild(sm); }
-  $('g-run').className = 'btn' + (provaOpen ? '' : ' light');
+  $('g-run').className = 'btn' + (provaOpen || needCal ? '' : ' light');
   $('g-run').textContent = busy ? (mode === 'calib' ? 'Calibrando…' : BB.touch ? 'Tocando…' : 'Tocando… (Esc cancela)') : BB.touch ? 'Começar passada' : 'Começar passada (Espaço)';
   BB.nextState('game', g.done);
 }
@@ -299,7 +298,7 @@ BB.init('game', () => {
   const vt = (id, v) => $(id).setAttribute('aria-valuetext', v + ' milissegundos');
   $('g-latR').value = S.lat || 0; $('g-latO').textContent = (S.lat || 0) + ' ms'; vt('g-latR', S.lat || 0);
   $('g-visR').value = S.vis || 0; $('g-visO').textContent = (S.vis || 0) + ' ms'; vt('g-visR', S.vis || 0);
-  $('g-latR').addEventListener('input', e => { BB.S.lat = +e.target.value; $('g-latO').textContent = BB.S.lat + ' ms'; vt('g-latR', BB.S.lat); BB.save(); });
+  $('g-latR').addEventListener('input', e => { BB.S.lat = +e.target.value; $('g-latO').textContent = BB.S.lat + ' ms'; vt('g-latR', BB.S.lat); BB.save(); showCal(); ui(); });
   $('g-visR').addEventListener('input', e => { BB.S.vis = +e.target.value; $('g-visO').textContent = BB.S.vis + ' ms'; vt('g-visR', BB.S.vis); BB.save(); });
   $('g-midiBtn').addEventListener('click', async () => { const msg = await BB.connectMidi(); if (msg) $('g-midiInfo').textContent = msg; });
   $('g-midiMode').value = S.midiMode || 'one';
@@ -311,5 +310,5 @@ BB.init('game', () => {
   showCal(); ui();
   requestAnimationFrame(loop);
 });
-BB.on('game', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); }, enter: () => { if (cv) ui(); }});
+BB.on('game', {hit: onHit, space: () => { if (mode === 'idle') startRun(false); }, esc: abort, leave: () => { abort(); BB.hideResult(stage); }, enter: () => { if (cv) { showCal(); ui(); } }});
 })();

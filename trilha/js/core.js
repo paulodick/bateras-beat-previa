@@ -449,6 +449,23 @@ window.BB = (() => {
     el.textContent = v >= GOAL ? 'Concluído ✓' : v ? 'Melhor: ' + v + '% · meta ' + GOAL + '%' : 'Ainda não feito · meta ' + GOAL + '%';
   }
 
+  /* ---------- calibração: aviso âmbar antes; depois, só "Calibrado: X ms · Calibrar de novo" ---------- */
+  function calBox(el, recal) {
+    el.innerHTML = '';
+    if (S.lat === null) {
+      el.className = 'calib warn';
+      el.textContent = 'Antes de começar, calibre o atraso: o computador e o fone demoram alguns milissegundos para tocar o som. Leva uns 15 segundos.';
+      return;
+    }
+    const high = S.lat > 120, spread = S.calSpread > 45;
+    el.className = 'calib quiet' + (high || spread ? ' warn' : '');
+    const t = document.createElement('span'); t.textContent = 'Calibrado: ' + S.lat + ' ms';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Calibrar de novo';
+    b.addEventListener('click', recal);
+    el.append(t, ' · ', b);
+    if (high || spread) { const w = document.createElement('p'); w.textContent = high ? 'O atraso está alto: se o fone for Bluetooth, troque por um com fio.' : 'Seus toques variaram bastante: calibre de novo, com calma.'; el.appendChild(w); }
+  }
+
   /* "Próxima" nas Práticas: secundário enquanto a prática não foi concluída */
   function nextState(route, done) {
     const sec = document.querySelector('[data-route="' + route + '"]'), a = sec && sec.querySelector('.next a.go');
@@ -481,5 +498,5 @@ window.BB = (() => {
     if (fresh && !S.welcomed) welcome();
     const h = $id('dHow'); if (h) h.addEventListener('click', () => { closeDrawer(); setTimeout(welcome, 230); });
   }
-  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
+  return {get S() { return S; }, save, audio, heard, now, tone, click, snare, stopAll, evTime, init, on, show, boot, bindPads, orbit3d, calBox, refreshTop, GOAL, goalLine, doneMsg, aulaGoal, selo, stickPads, padsH, showStage, confirmBox, bindReset, TIMING, judgeMs, advice, resultCard, hideResult, lockBtn, lockHint, nextState, fitText, touch, reduced, midi, connectMidi, get route() { return route; }, get ctx() { return ctx; }};
 })();
