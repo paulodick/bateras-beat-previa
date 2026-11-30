@@ -27,7 +27,7 @@ BBAula({route: 'aula4', prefix: 'p',
   ex: [
     {title: 'Exercício 1 · Paradiddle em colcheias', txt: 'Duas notas por tempo, sem acento. Um paradiddle inteiro dura 4 tempos: fale as mãos em voz alta.', sub: 2, hand: para, bars: 2},
     {title: 'Exercício 2 · Paradiddle em semicolcheias', txt: 'Quatro notas por tempo, ainda sem acento. Toque as 8 notas iguais, sem buraco na troca de mão.', sub: 4, hand: para, bars: 2},
-    {title: 'Exercício 3 · Com acento na 1ª nota', txt: 'Forte na 1ª nota de cada grupo (D ou K) e o resto fraco (F e J). Movimento para baixo no acento.', sub: 4, hand: para, acc: i => i % 4 === 0, bars: 2},
+    {title: 'Exercício 3 · Com acento na 1ª nota', txt: 'Forte na 1ª nota de cada grupo (R ou U) e o resto fraco (F e J). Movimento para baixo no acento.', sub: 4, hand: para, acc: i => i % 4 === 0, bars: 2},
     {title: 'Exercício 4 · Simples × paradiddle', txt: 'Um compasso de toque simples com acento no 1, um de paradiddle com acento. Repare: os acentos caem nos mesmos lugares, só as mãos mudam.', sub: 4, hand: (i, f) => (Math.floor(i / 16) % 2 === 0 ? sgl(i, f) : para(i, f)), acc: i => i % 4 === 0, bars: 4},
     {title: 'Exercício 5 · Desafio: paradiddle invertido', txt: 'D E E D – E D D E: o duplo agora fica no meio. Acento na 1ª nota. Comece devagar, ele confunde no início.', sub: 4, hand: inv, acc: i => i % 4 === 0, bars: 2}
   ]});

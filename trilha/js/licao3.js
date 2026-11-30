@@ -15,7 +15,7 @@ BBAula({route: 'aula3', prefix: 'c',
     {title: 'Exercício 2 · Duplo em semicolcheias', txt: 'Quatro notas por tempo: D D E E. Comece devagar (50 a 60 BPM) e deixe a baqueta quicar.', sub: 4, hand: dbl, bars: 2},
     {title: 'Exercício 3 · Simples × duplo por compasso', txt: 'Um compasso de toque simples, um de toque duplo. O andamento das notas não muda: só a ordem das mãos.', sub: 4, hand: (i, f) => Math.floor(i / 16) % 2 === 0 ? sgl(i, f) : dbl(i, f), bars: 4},
     {title: 'Exercício 4 · Simples × duplo a cada tempo', txt: 'Troca a cada tempo: D E D E, D D E E. Exige atenção: fale as mãos em voz baixa.', sub: 4, hand: (i, f) => Math.floor(i / 4) % 2 === 0 ? sgl(i, f) : dbl(i, f), bars: 2},
-    {title: 'Exercício 5 · Acento na 2ª nota', txt: 'Toque o duplo com a 2ª nota de cada mão forte (D e K) e a 1ª fraca (F e J). Fortalece a nota que costuma falhar.', sub: 4, hand: dbl, acc: i => i % 2 === 1, bars: 2}
+    {title: 'Exercício 5 · Acento na 2ª nota', txt: 'Toque o duplo com a 2ª nota de cada mão forte (R e U) e a 1ª fraca (F e J). Fortalece a nota que costuma falhar.', sub: 4, hand: dbl, acc: i => i % 2 === 1, bars: 2}
   ]});
 BBGame({route: 'game3', prefix: 'i', key: 'game3', steps: [50, 60, 70, 80, 90], prova: 90, even: true,
   hand: i => { const b = Math.floor(i / 16); return b < 2 || (b >= 4 && b < 6) ? dbl(i, 'D') : b < 4 ? (Math.floor(i / 4) % 2 === 0 ? sgl(i, 'D') : dbl(i, 'D')) : dbl(i, 'E'); },

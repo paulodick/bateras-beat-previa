@@ -83,7 +83,7 @@
           </div>
         </div>
         <div>
-          <label class="tg"><input type="checkbox" id="p-tFul" checked><span class="dot" style="background:var(--red)"></span>Ponto de apoio (pinça)</label>
+          <label class="tg"><input type="checkbox" id="p-tFul" checked><span class="dot" style="background:var(--fulcrum)"></span>Ponto de apoio (pinça)</label>
           <label class="tg"><input type="checkbox" id="p-tBack" checked><span class="dot" style="background:var(--left)"></span>Dedos de trás trabalhando</label>
           <label class="tg"><input type="checkbox" id="p-tTrail" checked><span class="dot" style="background:var(--gold)"></span>Caminho da ponta da baqueta</label>
         </div>
@@ -207,7 +207,7 @@
     <h2>Como funciona o game</h2>
     <div class="grid2" style="align-items:center">
       <div>
-        <p>No game, a partitura vira uma <b>pista</b>: as notas descem em duas faixas, a esquerda em verde-água e a direita em vermelho, e você toca quando a nota encosta na linha.</p>
+        <p>No game, a partitura vira uma <b>pista</b>: as notas descem em duas faixas, a esquerda em verde-água e a direita em azul, e você toca quando a nota encosta na linha.</p>
         <ol class="small">
           <li><b>Calibre primeiro:</b> 16 cliques para descontar o atraso do computador.</li>
           <li><b>Degraus de 50 a 100 BPM:</b> 8 compassos de semicolcheias; 2 passadas aprovadas seguidas liberam o próximo.</li>
@@ -219,9 +219,9 @@
       <div class="card" style="display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center">
         <svg class="score" id="a-map" role="img" aria-label="Um tempo de semicolcheias D E D E na partitura"></svg>
         <svg viewBox="0 0 150 170" role="img" aria-label="A mesma sequência como notas caindo em duas faixas" style="width:100%">
-          <rect x="8" y="0" width="64" height="170" rx="8" fill="#22c3a6" opacity=".12"/><rect x="78" y="0" width="64" height="170" rx="8" fill="#d00018" opacity=".16"/>
-          <rect x="84" y="124" width="52" height="14" rx="7" fill="#e3122b"/><rect x="14" y="92" width="52" height="14" rx="7" fill="#22c3a6"/>
-          <rect x="84" y="60" width="52" height="14" rx="7" fill="#e3122b"/><rect x="14" y="28" width="52" height="14" rx="7" fill="#22c3a6"/>
+          <rect x="8" y="0" width="64" height="170" rx="8" fill="#22c3a6" opacity=".12"/><rect x="78" y="0" width="64" height="170" rx="8" fill="#3b82f6" opacity=".16"/>
+          <rect x="84" y="124" width="52" height="14" rx="7" fill="#3b82f6"/><rect x="14" y="92" width="52" height="14" rx="7" fill="#22c3a6"/>
+          <rect x="84" y="60" width="52" height="14" rx="7" fill="#3b82f6"/><rect x="14" y="28" width="52" height="14" rx="7" fill="#22c3a6"/>
           <rect x="8" y="142" width="134" height="3" fill="#f5f1ee" opacity=".5"/>
           <text x="40" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">F · E</text>
           <text x="110" y="164" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="18" fill="#f5f1ee">J · D</text>
@@ -321,7 +321,7 @@
             <line x1="8" y1="74" x2="152" y2="74" stroke="#22c3a6" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
             <path d="M30 18 C 40 18, 66 92, 80 92 C 94 92, 120 18, 130 18" fill="none" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>
             <circle cx="30" cy="18" r="5" fill="#f5f1ee"/><path d="M130 18 l-9 -4 l2 8 z" fill="#f5f1ee" transform="rotate(-30 130 18)"/>
-            <circle cx="80" cy="92" r="4" fill="#d00018"/>
+            <circle cx="80" cy="92" r="4" fill="#ffd166"/>
           </svg>
           <p class="small muted" style="margin:0">Começa alto e volta alto. Acento seguido de outro acento.</p></div>
         <div class="card"><h3>Para baixo</h3>
@@ -331,7 +331,7 @@
             <line x1="8" y1="74" x2="152" y2="74" stroke="#22c3a6" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
             <path d="M30 18 C 40 18, 66 92, 80 92 C 94 92, 120 74, 130 74" fill="none" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>
             <circle cx="30" cy="18" r="5" fill="#f5f1ee"/><path d="M130 74 l-9 -4 l2 8 z" fill="#f5f1ee" transform="rotate(0 130 74)"/>
-            <circle cx="80" cy="92" r="4" fill="#d00018"/>
+            <circle cx="80" cy="92" r="4" fill="#ffd166"/>
           </svg>
           <p class="small muted" style="margin:0">Começa alto e para baixo. Acento seguido de nota fraca: segure a baqueta perto do pad.</p></div>
         <div class="card"><h3>Leve</h3>
@@ -368,14 +368,14 @@
 
   <section class="sec">
     <h2>Pratique os acentos</h2>
-    <p>Seis padrões, do mais simples ao mais desafiador. No teclado: <b>F</b> e <b>J</b> são as notas fracas (esquerda e direita); <b>D</b> e <b>K</b> são os acentos. Numa bateria MIDI, a força da batida decide sozinha (ajuste o limite no game).</p>
+    <p>Seis padrões, do mais simples ao mais desafiador. No teclado: <b>F</b> e <b>J</b> são as notas fracas (esquerda e direita); <b>R</b> e <b>U</b> (logo acima de F e J) são os acentos. Numa bateria MIDI, a força da batida decide sozinha (ajuste o limite no game).</p>
     <div class="legend"><span class="g">tempo, mão e força certos</span><span class="f">força trocada</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
     <div id="b-exs"></div>
     <div class="pads four">
-      <button type="button" class="lf" id="b-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+      <button type="button" class="lf" id="b-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
       <button type="button" class="l" id="b-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
       <button type="button" class="r" id="b-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-      <button type="button" class="rf" id="b-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+      <button type="button" class="rf" id="b-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
     </div>
   </section>
   <div class="next"><a href="#game" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 1</a><a href="#game2">Ir para a Lição 2 · game →</a></div>
@@ -393,10 +393,10 @@
     <section>
       <div class="gstage" id="h-stage"><canvas id="h-cv" aria-label="Pista de notas com acentos: faixa da mão esquerda e da mão direita"></canvas></div>
       <div class="pads four">
-        <button type="button" class="lf" id="h-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+        <button type="button" class="lf" id="h-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
         <button type="button" class="l" id="h-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
         <button type="button" class="r" id="h-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-        <button type="button" class="rf" id="h-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+        <button type="button" class="rf" id="h-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
       </div>
     </section>
     <aside class="card panel">
@@ -410,7 +410,7 @@
       <div style="display:grid;gap:8px">
         <button type="button" class="btn" id="h-midiBtn">Conectar bateria eletrônica (MIDI)</button>
         <label class="fine" style="display:grid;gap:4px">Acento na bateria MIDI a partir da força <output id="h-accO">80</output><input type="range" id="h-accR" min="40" max="120" step="1" value="80"></label>
-        <p class="note" id="h-midiInfo">Teclado: F e J fracas, D e K acentos.</p>
+        <p class="note" id="h-midiInfo">Teclado: F e J fracas; R e U fortes (acentos).</p>
       </div>
       <label class="tg"><input type="checkbox" id="h-base" checked> Base de marcha (provisória)</label>
       <div class="res" id="h-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique.</p></div>
@@ -461,7 +461,7 @@
           <svg viewBox="0 0 160 112" role="img" aria-label="Devagar: dois toques da mesma mão">
             <line x1="8" y1="96" x2="152" y2="96" stroke="#5a5b62" stroke-width="6" stroke-linecap="round"/>
             <path d="M14 22 C 24 22, 40 92, 50 92 C 62 92, 72 22, 84 22 C 96 22, 104 92, 112 92 C 122 92, 136 22, 146 22" fill="none" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="50" cy="92" r="4.5" fill="#d00018"/><circle cx="112" cy="92" r="4.5" fill="#d00018"/>
+            <circle cx="50" cy="92" r="4.5" fill="#f5f1ee"/><circle cx="112" cy="92" r="4.5" fill="#f5f1ee"/>
             <text x="50" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">1º</text><text x="112" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">2º</text>
           </svg>
           <p class="small muted" style="margin:0">Dois golpes de punho, iguais. A baqueta sobe toda depois de cada um.</p></div>
@@ -469,7 +469,7 @@
           <svg viewBox="0 0 160 112" role="img" aria-label="Médio: dois toques da mesma mão">
             <line x1="8" y1="96" x2="152" y2="96" stroke="#5a5b62" stroke-width="6" stroke-linecap="round"/>
             <path d="M14 22 C 24 22, 40 92, 50 92 C 62 92, 72 48, 84 48 C 96 48, 104 92, 112 92 C 122 92, 136 22, 146 22" fill="none" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="50" cy="92" r="4.5" fill="#d00018"/><circle cx="112" cy="92" r="4.5" fill="#d00018"/>
+            <circle cx="50" cy="92" r="4.5" fill="#f5f1ee"/><circle cx="112" cy="92" r="4.5" fill="#f5f1ee"/>
             <text x="50" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">1º</text><text x="112" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">2º</text>
           </svg>
           <p class="small muted" style="margin:0">1º com o punho; o 2º sai do rebote, completado pelos dedos que puxam a baqueta.</p></div>
@@ -477,7 +477,7 @@
           <svg viewBox="0 0 160 112" role="img" aria-label="Rápido: dois toques da mesma mão">
             <line x1="8" y1="96" x2="152" y2="96" stroke="#5a5b62" stroke-width="6" stroke-linecap="round"/>
             <path d="M14 22 C 24 22, 40 92, 50 92 C 62 92, 72 70, 84 70 C 96 70, 104 92, 112 92 C 122 92, 136 22, 146 22" fill="none" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="50" cy="92" r="4.5" fill="#d00018"/><circle cx="112" cy="92" r="4.5" fill="#d00018"/>
+            <circle cx="50" cy="92" r="4.5" fill="#f5f1ee"/><circle cx="112" cy="92" r="4.5" fill="#f5f1ee"/>
             <text x="50" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">1º</text><text x="112" y="110" text-anchor="middle" font-size="11" fill="#b8aeae" font-family="Inter">2º</text>
           </svg>
           <p class="small muted" style="margin:0">O punho joga a baqueta uma vez e os dedos fazem o 2º toque. A mão relaxa e a baqueta volta sozinha.</p></div>
@@ -498,10 +498,10 @@
     <div class="legend"><span class="g">no tempo e com a mão certa</span><span class="f">força trocada (exercício 5)</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
     <div id="c-exs"></div>
     <div class="pads four">
-      <button type="button" class="lf" id="c-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+      <button type="button" class="lf" id="c-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
       <button type="button" class="l" id="c-pL">E<small>Esquerda<span class="kn"> · F</span></small></button>
       <button type="button" class="r" id="c-pR">D<small>Direita<span class="kn"> · J</span></small></button>
-      <button type="button" class="rf" id="c-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+      <button type="button" class="rf" id="c-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
     </div>
   </section>
   <div class="next"><a href="#game2" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 2</a><a href="#game3">Ir para a Lição 3 · game →</a></div>
@@ -554,10 +554,10 @@
     <section>
       <div class="gstage" id="m-stage"><canvas id="m-cv" aria-label="Pista de notas do marco de revisão: toque simples, acentos e toque duplo"></canvas></div>
       <div class="pads four">
-        <button type="button" class="lf" id="m-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+        <button type="button" class="lf" id="m-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
         <button type="button" class="l" id="m-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
         <button type="button" class="r" id="m-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-        <button type="button" class="rf" id="m-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+        <button type="button" class="rf" id="m-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
       </div>
     </section>
     <aside class="card panel">
@@ -574,7 +574,7 @@
         <p class="note" id="m-midiInfo"></p>
       </div>
       <label class="tg"><input type="checkbox" id="m-base" checked> Base de marcha (provisória)</label>
-      <div class="res" id="m-res" aria-live="polite"><p class="note">Duas provas a 80 BPM concluem o módulo 1. A partir de 70 BPM, os compassos 11 e 12 ficam sem clique. Teclado: F e J fracas, D e K acentos.</p></div>
+      <div class="res" id="m-res" aria-live="polite"><p class="note">Duas provas a 80 BPM concluem o módulo 1. A partir de 70 BPM, os compassos 11 e 12 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
   <div class="next"><a href="#game3" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 3</a><button type="button" class="btn ghost" id="m-reset">Zerar progresso</button><a href="#aula4">Próximo: paradiddle →</a></div>
@@ -633,14 +633,14 @@
 
   <section class="sec">
     <h2>Pratique o paradiddle</h2>
-    <p>Cinco exercícios, seguindo as partes acima e terminando com um desafio. Fracas: <b>F</b> e <b>J</b>. Acentos: <b>D</b> e <b>K</b>.</p>
+    <p>Cinco exercícios, seguindo as partes acima e terminando com um desafio. Fracas: <b>F</b> e <b>J</b>. Acentos: <b>R</b> e <b>U</b>.</p>
     <div class="legend"><span class="g">tempo, mão e força certos</span><span class="f">força trocada</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
     <div id="p-exs"></div>
     <div class="pads four">
-      <button type="button" class="lf" id="p-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+      <button type="button" class="lf" id="p-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
       <button type="button" class="l" id="p-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
       <button type="button" class="r" id="p-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-      <button type="button" class="rf" id="p-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+      <button type="button" class="rf" id="p-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
     </div>
   </section>
   <div class="next"><a href="#marco" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Marco</a><a href="#game4">Ir para a Lição 4 · game →</a></div>
@@ -658,10 +658,10 @@
     <section>
       <div class="gstage" id="q-stage"><canvas id="q-cv" aria-label="Pista de notas do paradiddle: faixa da mão esquerda e da mão direita"></canvas></div>
       <div class="pads four">
-        <button type="button" class="lf" id="q-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+        <button type="button" class="lf" id="q-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
         <button type="button" class="l" id="q-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
         <button type="button" class="r" id="q-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-        <button type="button" class="rf" id="q-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+        <button type="button" class="rf" id="q-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
       </div>
     </section>
     <aside class="card panel">
@@ -678,7 +678,7 @@
         <p class="note" id="q-midiInfo"></p>
       </div>
       <label class="tg"><input type="checkbox" id="q-base" checked> Base de marcha (provisória)</label>
-      <div class="res" id="q-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas, D e K acentos.</p></div>
+      <div class="res" id="q-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
   <div class="next"><a href="#aula4" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de paradiddle</a><button type="button" class="btn ghost" id="q-reset">Zerar progresso</button><a href="#aula5">Próxima: tercinas →</a></div>
@@ -733,14 +733,14 @@
 
   <section class="sec">
     <h2>Pratique as tercinas</h2>
-    <p>Cinco exercícios, do toque simples ao "3 contra 2". Fracas: <b>F</b> e <b>J</b>. Acentos: <b>D</b> e <b>K</b>.</p>
+    <p>Cinco exercícios, do toque simples ao "3 contra 2". Fracas: <b>F</b> e <b>J</b>. Acentos: <b>R</b> e <b>U</b>.</p>
     <div class="legend"><span class="g">tempo, mão e força certos</span><span class="f">força trocada</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
     <div id="t-exs"></div>
     <div class="pads four">
-      <button type="button" class="lf" id="t-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+      <button type="button" class="lf" id="t-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
       <button type="button" class="l" id="t-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
       <button type="button" class="r" id="t-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-      <button type="button" class="rf" id="t-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+      <button type="button" class="rf" id="t-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
     </div>
   </section>
   <div class="next"><a href="#game4" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 4</a><a href="#game5">Ir para a Lição 5 · game →</a></div>
@@ -758,10 +758,10 @@
     <section>
       <div class="gstage" id="u-stage"><canvas id="u-cv" aria-label="Pista de notas das tercinas: faixa da mão esquerda e da mão direita"></canvas></div>
       <div class="pads four">
-        <button type="button" class="lf" id="u-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+        <button type="button" class="lf" id="u-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
         <button type="button" class="l" id="u-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
         <button type="button" class="r" id="u-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-        <button type="button" class="rf" id="u-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+        <button type="button" class="rf" id="u-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
       </div>
     </section>
     <aside class="card panel">
@@ -778,7 +778,7 @@
         <p class="note" id="u-midiInfo"></p>
       </div>
       <label class="tg"><input type="checkbox" id="u-base" checked> Base de marcha (provisória)</label>
-      <div class="res" id="u-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas, D e K acentos.</p></div>
+      <div class="res" id="u-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
   <div class="next"><a href="#aula5" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de tercinas</a><button type="button" class="btn ghost" id="u-reset">Zerar progresso</button><a href="#aula6">Próxima: rulos de 5 e 7 →</a></div>
@@ -831,14 +831,14 @@
 
   <section class="sec">
     <h2>Pratique os rulos</h2>
-    <p>Cinco exercícios: rulo de 5, rulo de 7 em tercinas e um desafio sem pausa. Duplos: <b>F</b> e <b>J</b>. Acentos: <b>D</b> e <b>K</b>.</p>
+    <p>Cinco exercícios: rulo de 5, rulo de 7 em tercinas e um desafio sem pausa. Duplos: <b>F</b> e <b>J</b>. Acentos: <b>R</b> e <b>U</b>.</p>
     <div class="legend"><span class="g">tempo, mão e força certos</span><span class="f">força trocada</span><span class="w">mão trocada</span><span class="m">fora do tempo ou faltou</span></div>
     <div id="v-exs"></div>
     <div class="pads four">
-      <button type="button" class="lf" id="v-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+      <button type="button" class="lf" id="v-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
       <button type="button" class="l" id="v-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
       <button type="button" class="r" id="v-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-      <button type="button" class="rf" id="v-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+      <button type="button" class="rf" id="v-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
     </div>
   </section>
   <div class="next"><a href="#game5" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Lição 5</a><a href="#game6">Ir para a Lição 6 · game →</a></div>
@@ -856,10 +856,10 @@
     <section>
       <div class="gstage" id="w-stage"><canvas id="w-cv" aria-label="Pista de notas dos rulos de 5 e de 7: faixa da mão esquerda e da mão direita"></canvas></div>
       <div class="pads four">
-        <button type="button" class="lf" id="w-pLf">E &gt;<small>Esquerda forte<span class="kn"> · D</span></small></button>
+        <button type="button" class="lf" id="w-pLf">E &gt;<small>Esquerda forte<span class="kn"> · R</span></small></button>
         <button type="button" class="l" id="w-pL">E<small>Esquerda fraca<span class="kn"> · F</span></small></button>
         <button type="button" class="r" id="w-pR">D<small>Direita fraca<span class="kn"> · J</span></small></button>
-        <button type="button" class="rf" id="w-pRf">D &gt;<small>Direita forte<span class="kn"> · K</span></small></button>
+        <button type="button" class="rf" id="w-pRf">D &gt;<small>Direita forte<span class="kn"> · U</span></small></button>
       </div>
     </section>
     <aside class="card panel">
@@ -876,7 +876,7 @@
         <p class="note" id="w-midiInfo"></p>
       </div>
       <label class="tg"><input type="checkbox" id="w-base" checked> Base de marcha (provisória)</label>
-      <div class="res" id="w-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas, D e K acentos.</p></div>
+      <div class="res" id="w-res" aria-live="polite"><p class="note">Notas grandes e douradas são acentos. A partir de 70 BPM, os compassos 5 e 6 ficam sem clique. Teclado: F e J fracas; R e U fortes (acentos).</p></div>
     </aside>
   </div>
   <div class="next"><a href="#aula6" class="btn ghost" style="background:transparent;border:1px solid var(--line)">← Aula de rulos</a><button type="button" class="btn ghost" id="w-reset">Zerar progresso</button></div>

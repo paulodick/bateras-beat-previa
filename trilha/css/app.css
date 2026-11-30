@@ -3,7 +3,7 @@
    PICTURE: o palco escuro com a mão 3D, a partitura em tinta clara e a pista do game sob luz vermelha
    COLOUR and TYPE: preto quente #0d0b0c, cartões #161213, vermelho neon #d00018 e #c1110e; Bebas Neue + Inter, como franquias.baterasbeat.com.br
    LAYOUT: barra da trilha fixa no topo, cada passo com abertura em Bebas e conteúdo em cartões; empilha no celular */
-:root{color-scheme:dark;--bg:#0d0b0c;--s1:#161213;--s2:#1e1819;--line:#2a2224;--ink:#f5f1ee;--muted:#b8aeae;--muted2:#a39a9b;--red:#d00018;--cta:#c1110e;--deep:#832320;--left:#22c3a6;--ok:#3ad07a;--warn:#ffb020;--bad:#ff4d5e;--gold:#ffd166}
+:root{color-scheme:dark;--bg:#0d0b0c;--s1:#161213;--s2:#1e1819;--line:#2a2224;--ink:#f5f1ee;--muted:#b8aeae;--muted2:#a39a9b;--red:#d00018;--cta:#c1110e;--deep:#832320;--left:#22c3a6;--right:#3b82f6;--fulcrum:#ff8a3d;--ok:#3ad07a;--warn:#ffb020;--bad:#ff4d5e;--gold:#ffd166}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:88px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -70,11 +70,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .score text{fill:currentColor;font-family:Inter,sans-serif}
 .score .cnt{fill:var(--muted2);font-size:11px}
 .score .bn{fill:var(--muted2);font-size:11px;font-weight:600}
-.score .now .n{fill:var(--red)}.score .now .st{stroke:var(--red)}.score .now text{fill:#ff5a6a}
+.score .now .n{fill:var(--gold)}.score .now .st{stroke:var(--gold)}.score .now text{fill:var(--gold)}
 .score .good .n{fill:var(--ok)}.score .good .st{stroke:var(--ok)}
 .score .swap .n{fill:var(--warn)}.score .swap .st{stroke:var(--warn)}
 .score .miss .n{fill:var(--bad)}.score .miss .st{stroke:var(--bad)}
-.line-on{box-shadow:inset 3px 0 0 var(--red)}
+.line-on{box-shadow:inset 3px 0 0 var(--gold)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .legend .g::before{background:var(--ok)}.legend .w::before{background:var(--warn)}.legend .m::before{background:var(--bad)}
@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .pads button{min-height:72px;border-radius:14px;border:1px solid var(--line);font:400 28px/1 'Bebas Neue',sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .pads small{display:block;font:500 12px Inter,sans-serif;color:var(--muted);margin-top:2px}
 .pads .l{background:color-mix(in srgb,var(--left) 20%,var(--s1))}
-.pads .r{background:color-mix(in srgb,var(--red) 24%,var(--s1))}
+.pads .r{background:color-mix(in srgb,var(--right) 26%,var(--s1))}
 .pads button.hit{filter:brightness(1.4)}
 
 /* postura */
@@ -121,7 +121,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .hand{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:var(--s2);border:3px solid var(--line);font:400 34px/1 'Bebas Neue',sans-serif;transition:transform .06s}
 .hand small{display:block;font:500 11px Inter,sans-serif;color:var(--muted);margin-top:-4px}
 .hand.on.e{background:var(--left);border-color:var(--left);color:#04231d;transform:scale(1.08)}
-.hand.on.d{background:var(--red);border-color:var(--red);transform:scale(1.08)}
+.hand.on.d{background:var(--right);border-color:var(--right);color:#fff;transform:scale(1.08)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
 .ex{margin-top:16px}
 
@@ -165,7 +165,7 @@ select{min-height:40px;border-radius:10px;border:1px solid var(--line);backgroun
 .legend .f::before{background:#a98bff}
 .pads.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pads .lf{background:color-mix(in srgb,var(--left) 42%,var(--s1));border-color:var(--left)}
-.pads .rf{background:color-mix(in srgb,var(--red) 46%,var(--s1));border-color:var(--red)}
+.pads .rf{background:color-mix(in srgb,var(--right) 46%,var(--s1));border-color:var(--right)}
 .hand.on.big{transform:scale(1.28);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 35%,transparent)}
 .strokes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .strokes .card{padding:14px}.strokes h3{margin:0 0 2px}.strokes svg{width:100%;height:auto;display:block;margin:6px 0}

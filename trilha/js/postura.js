@@ -91,7 +91,7 @@ if (!window.THREE || !THREE.OrbitControls) {
 
   const skinC = new THREE.Color(0xe8ae84), tealC = new THREE.Color(0x22c3a6), inkC = new THREE.Color(INK), tealInk = new THREE.Color(0x0b6b5c);
   const skin = toon(0xe8ae84), backM = toon(0xe8ae84), nailM = toon(0xfbe0cf);
-  const stickM = toon(0xe9c68a), beadM = toon(0xe2b673), charM = toon(0x2c2c31), sleeveM = toon(0x3a3134), orangeM = toon(0xe3122b);
+  const stickM = toon(0xe9c68a), beadM = toon(0xe2b673), charM = toon(0x2c2c31), sleeveM = toon(0x3a3134), orangeM = toon(0xff8a3d), rightM = toon(0x3b82f6);
 
   function seg(len, r0, r1, m, ol) {
     const g = new THREE.Group();
@@ -141,7 +141,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const tipPt = new THREE.Object3D(); tipPt.position.x = 27.2; spring.add(tipPt);
   const fulcrum = new THREE.Group(); stickG.add(fulcrum);
   const fRing = mk(new THREE.TorusGeometry(1.55, .22, 12, 48), orangeM, olThin, fulcrum); fRing.rotation.y = Math.PI / 2;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: radTex([[0, 'rgba(255,90,100,1)'], [.35, 'rgba(208,0,24,.55)'], [1, 'rgba(208,0,24,0)']]), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending}));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: radTex([[0, 'rgba(255,190,140,1)'], [.35, 'rgba(255,138,61,.55)'], [1, 'rgba(255,138,61,0)']]), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending}));
   glow.scale.set(7, 7, 1); glow.renderOrder = 10; fulcrum.add(glow);
 
   /* braço: cotovelo -> punho -> mão + baqueta */
@@ -151,7 +151,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const sleeve = mk(new THREE.CylinderGeometry(4.9, 5.1, 10, 32), sleeveM, olSkin, armDir); sleeve.rotation.z = -Math.PI / 2; sleeve.position.x = -3;
   const band = new THREE.Group(); armDir.add(band);
   mk(tube(2.6, 2.95, 2.85), charM, olThin, band);
-  const bandLine = mk(tube(.5, 2.98, 2.95), orangeM, null, band); bandLine.position.x = 1;
+  const bandLine = mk(tube(.5, 2.98, 2.95), rightM, null, band); bandLine.position.x = 1;
 
   /* pad e chão */
   const padG = new THREE.Group(); scene.add(padG);

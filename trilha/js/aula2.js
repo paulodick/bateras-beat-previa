@@ -156,7 +156,7 @@ function buildExercise(def, k) {
   }
   function run(mode) {
     const ev = eventsFor(); bind(ev);
-    out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: D e K.' : 'Contagem de 4 cliques, depois toque com F e J.');
+    out.textContent = mode === 'ouvir' ? (dyn ? 'Ouvindo… o acento soa mais forte.' : 'Ouvindo… a nota que soa acende.') : (dyn ? 'Contagem de 4 cliques. Fracas: F e J. Fortes: R e U.' : 'Contagem de 4 cliques, depois toque com F e J.');
     if (lines[0]) { const r = lines[0].getBoundingClientRect(); if (r.top < 96 || r.bottom > window.innerHeight) window.scrollTo({top: window.scrollY + r.top - 140, behavior: 'smooth'}); }
     start(ev, {bpm: st.bpm, sub, dyn, mode, slots: st.bars * per, onTime: follow(ev), done: res => {
       lines.forEach(s => s.classList.remove('line-on'));

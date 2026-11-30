@@ -75,7 +75,8 @@ window.BB = (() => {
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 
   /* entradas */
-  /* acc: true = acento (teclas D/K, botões fortes ou MIDI acima do limite), false = toque fraco */
+  /* acc: true = acento (teclas R/U, botões fortes ou MIDI acima do limite), false = toque fraco.
+     F = esquerda, J = direita; R e U ficam logo acima de F e J e são as mesmas mãos, fortes */
   function hit(hand, t, vel, acc) { audio(); if (acc === undefined) acc = vel ? vel >= S.accVel : false; call(route, 'hit', hand, t, vel || 0, acc); }
   document.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -83,7 +84,7 @@ window.BB = (() => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
-    if ((k === 'f' || k === 'j' || k === 'd' || k === 'k') && handlers[route] && handlers[route].hit) { e.preventDefault(); audio(); hit(k === 'f' || k === 'd' ? 'E' : 'D', evTime(e), 0, k === 'd' || k === 'k'); }
+    if ((k === 'f' || k === 'j' || k === 'r' || k === 'u') && handlers[route] && handlers[route].hit) { e.preventDefault(); audio(); hit(k === 'f' || k === 'r' ? 'E' : 'D', evTime(e), 0, k === 'r' || k === 'u'); }
     else if (e.code === 'Space' && handlers[route] && handlers[route].space) { e.preventDefault(); call(route, 'space'); }
     else if (e.key === 'Escape') call(route, 'esc');
   });

@@ -178,7 +178,7 @@ function draw() {
   const laneW = Math.min(130, W * .22), gap = 14, cx = W / 2, lx = cx - gap / 2 - laneW, rx = cx + gap / 2, hitY = H - (BB.touch ? 44 : 92), TOP = 72;
   const pps = (hitY - 30) / 1.7, tv = BB.ctx ? BB.now() + (BB.S.vis || 0) / 1000 : 0;
   g.fillStyle = 'rgba(34,195,166,.08)'; g.fillRect(lx, 0, laneW, H);
-  g.fillStyle = 'rgba(208,0,24,.10)'; g.fillRect(rx, 0, laneW, H);
+  g.fillStyle = 'rgba(59,130,246,.12)'; g.fillRect(rx, 0, laneW, H);
   g.textAlign = 'center';
   if (run) {
     const muted = run.mute && tv >= run.mute[0] && tv < run.mute[1];
@@ -193,20 +193,20 @@ function draw() {
       if (y < 20 || y > H + 20 || n.res === 'perfeito' || n.res === 'bom') continue;
       const x = n.hand === 'E' ? lx : rx;
       if (y < TOP - 10) continue;
-      g.fillStyle = n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#e3122b'); rr(x + 8, y - 9, laneW - 16, 18, 9); g.fill();
+      g.fillStyle = n.res ? '#4a3f41' : (n.hand === 'E' ? '#22c3a6' : '#3b82f6'); rr(x + 8, y - 9, laneW - 16, 18, 9); g.fill();
       g.fillStyle = n.hand === 'E' ? '#04231d' : '#fff'; g.font = '400 16px "Bebas Neue", sans-serif'; g.fillText(n.hand, x + laneW / 2, y + 5.5);
     }
     if (tv < run.t0) { const k = Math.ceil((run.t0 - tv) / run.beat); if (k >= 1 && k <= 4) { g.fillStyle = '#f5f1ee'; g.font = '400 120px "Bebas Neue", sans-serif'; g.fillText(String(k), cx, H * .45); } }
     if (muted) {
       g.fillStyle = 'rgba(13,11,12,.6)'; g.fillRect(lx, TOP, rx + laneW - lx, hitY - TOP - 10);
-      g.fillStyle = '#ff3347'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
+      g.fillStyle = '#f5f1ee'; g.font = '400 40px "Bebas Neue", sans-serif'; g.fillText('SEM CLIQUE', cx, H * .36);
       g.fillStyle = '#f5f1ee'; g.font = '500 15px Inter, sans-serif'; g.fillText('mantenha o tempo sozinho', cx, H * .36 + 26);
     }
   } else if (mode === 'calib') {
     g.fillStyle = '#f5f1ee'; g.font = '400 42px "Bebas Neue", sans-serif'; g.fillText('CALIBRAÇÃO', cx, H * .3);
     g.font = '500 15px Inter, sans-serif'; g.fillText('Toque junto com cada clique (16 cliques)', cx, H * .3 + 28); g.fillText(calib.taps.length + ' toques', cx, H * .3 + 52);
     const hv = BB.now() + (BB.S.vis || 0) / 1000; let near = 9; calib.clicks.forEach(k => { const d = hv - k; if (d >= 0 && d < near) near = d; });
-    const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(208,0,24,' + (.15 + .85 * a) + ')'; g.fill();
+    const a = Math.max(0, 1 - near / .15); g.beginPath(); g.arc(cx, H * .58, 26 + 14 * a, 0, Math.PI * 2); g.fillStyle = 'rgba(245,241,238,' + (.15 + .85 * a) + ')'; g.fill();
   } else {
     g.fillStyle = '#b8aeae'; g.font = '500 16px Inter, sans-serif';
     g.fillText(BB.S.lat === null ? 'Comece pela calibração do atraso' : BB.touch ? 'Toque em Começar passada' : 'Aperte Espaço para começar a passada', cx, H * .4);
@@ -228,7 +228,7 @@ function draw() {
   BB.fitText(g, labL, laneW - 6, 19, '400 #px "Bebas Neue", sans-serif');   /* o mesmo tamanho nas duas faixas */
   g.fillText(labL, lx + laneW / 2, TOP - 9); g.fillText(labR, rx + laneW / 2, TOP - 9);
   const nowp = performance.now();
-  [[lx, '#22c3a6', 0, 'F'], [rx, '#e3122b', 1, 'J']].forEach(([x, c, i, k]) => {
+  [[lx, '#22c3a6', 0, 'F'], [rx, '#3b82f6', 1, 'J']].forEach(([x, c, i, k]) => {
     const a = Math.max(0, 1 - (nowp - flash[i]) / 140);
     g.globalAlpha = a > 0 ? .35 + .65 * a : 1; g.fillStyle = a > 0 ? c : 'rgba(245,241,238,.08)'; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = c; g.lineWidth = 2; rr(x + 4, hitY - 14, laneW - 8, 28, 14); g.stroke();
